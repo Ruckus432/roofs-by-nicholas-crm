@@ -26,7 +26,6 @@
     <a href="{{ url_for('dashboard.home') }}" class="{{ 'on' if ep.startswith('dashboard.home') }}">Home</a>
     <a href="{{ url_for('jobs.board') }}" class="{{ 'on' if ep.startswith('jobs.') or ep.startswith('files.') }}">Jobs</a>
     <a href="{{ url_for('schedule.calendar') }}" class="{{ 'on' if ep.startswith('schedule.calendar') or ep.startswith('schedule.appt') }}">Calendar</a>
-    <a href="{{ url_for('canvass.map_view') }}">Canvass</a>
     <a href="{{ url_for('schedule.tasks') }}" class="{{ 'on' if ep.startswith('schedule.task') }}">Tasks{% if my_task_count() %} <span class="navn">{{ my_task_count() }}</span>{% endif %}</a>
     <a href="{{ url_for('customers.index') }}" class="{{ 'on' if ep.startswith('customers.') }}">Customers</a>
     <a href="{{ url_for('estimates.index') }}" class="{{ 'on' if ep.startswith('estimates.') }}">Estimates</a>

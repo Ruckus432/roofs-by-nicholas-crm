@@ -81,6 +81,13 @@ Under **Settings → Users** you can add crew or office staff. Staff can do ever
 - **Insurance.** Track RCV, ACV, depreciation and deductible, plus supplements (pending, approved or denied) and what the carrier still owes.
 - **Commissions.** Set each salesperson's rate in Settings → Users, as a % of contract or of gross profit. Track pending, approved and paid under More → Commissions.
 - **Reports.** Sales and collections by month, results by lead source and by salesperson, money owed to you by age, the pipeline, and profit per job.
+- **Owner dashboard.** Leads, appointments, estimates sent, sold, close rate, collected and profit for the week, month or year, compared with the period before.
+- **Calls, texts and emails.** Call and Text on a job use your own phone; text templates fill in the customer's name. Log the outcome and it lands in the job's Activity. Email sends from the CRM.
+- **Contracts with e-signature.** Insurance agreement, roofing contract, inspection agreement and fence contract, with initials and signature. Texas notices included. *Have an attorney review the wording before you use them.*
+- **Camera.** The camera button on a job takes photo after photo and files each one in the album you pick. The live camera needs the online (https) version; on the PC it uses your phone's normal camera instead.
+- **Canvassing.** A map of every door knocked, colored by result (not home, come back, appointment…). Tap a house, tap the result. Turn a door into a lead with an inspection appointment. Draw territories and assign reps; see where reps are on the map and who's leading. Give hired door knockers **Canvasser** access (Settings → Users): they only see the map and their own leads. Phones only share location over https, so this is for the online version.
+- **Calendar sync.** Each person can put their appointments on their own Outlook or Google calendar (Account → My calendar). Setup is under Settings → Calendar sync.
+- **Lead sources.** Facebook/Instagram lead ads, Google Ads lead forms and your website's quote form create jobs automatically with a call-them task. Setup is under Settings → Lead sources (works once the CRM is online).
 
 ## 4. Everyday use
 

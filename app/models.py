@@ -107,6 +107,12 @@ class User(UserMixin, db.Model):
     is_sales = db.Column(db.Boolean, default=False)
     commission_rate = db.Column(db.Float, default=0.0)  # percent
     commission_basis = db.Column(db.String(10), default="contract")  # contract / profit
+    # calendar sync: appointments assigned to this user are copied to their Outlook / Google calendar
+    cal_ms_account = db.Column(db.String(160))
+    cal_ms_cache = db.Column(db.Text)
+    cal_google_account = db.Column(db.String(160))
+    cal_google_token = db.Column(db.Text)  # JSON: refresh_token, access_token, expires_at
+    cal_feed_token = db.Column(db.String(64))
     active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=utcnow)
 
@@ -865,6 +871,11 @@ class Appointment(db.Model):
     crew_id = db.Column(db.Integer, db.ForeignKey("vendor.id"))
     location = db.Column(db.String(200))
     notes = db.Column(db.Text)
+    # copies on outside calendars (see calsync.py)
+    cal_user_id = db.Column(db.Integer)  # whose calendar the copies are on
+    ms_event_id = db.Column(db.String(300))
+    g_event_id = db.Column(db.String(300))
+    cal_error = db.Column(db.String(300))
     created_at = db.Column(db.DateTime, default=utcnow)
 
     job = db.relationship("Job", back_populates="appointments")
@@ -1080,6 +1091,37 @@ class Contract(db.Model):
     @property
     def initial_count(self):
         return sum(1 for b in self.blocks if b[0] == "i")
+
+
+# ---------------------------------------------------------------- app-wide settings
+class AppSetting(db.Model):
+    key = db.Column(db.String(60), primary_key=True)
+    value = db.Column(db.Text)
+
+    @staticmethod
+    def get(key, default=None):
+        row = db.session.get(AppSetting, key)
+        return row.value if row and row.value else default
+
+    @staticmethod
+    def put(key, value):
+        row = db.session.get(AppSetting, key) or AppSetting(key=key)
+        row.value = value
+        db.session.add(row)
+
+
+class LeadIntake(db.Model):
+    """A lead that arrived from Meta (Facebook/Instagram), Google Ads, or the website/Zapier hook."""
+    id = db.Column(db.Integer, primary_key=True)
+    source = db.Column(db.String(20), nullable=False)  # meta / google / web
+    external_id = db.Column(db.String(120), index=True)
+    payload = db.Column(db.Text)
+    job_id = db.Column(db.Integer, db.ForeignKey("job.id"))
+    error = db.Column(db.String(300))
+    is_test = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    job = db.relationship("Job")
 
 
 # ---------------------------------------------------------------- canvassing

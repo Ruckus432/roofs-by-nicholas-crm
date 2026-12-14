@@ -66,7 +66,7 @@ form.inline { display: inline; }
 
 /* forms */
 label { display: block; font-size: 13px; font-weight: 600; color: #3b4b58; margin-bottom: 4px; }
-input[type=text], input[type=email], input[type=password], input[type=tel], input[type=date], input[type=number],
+input[type=text], input[type=url], input[type=email], input[type=password], input[type=tel], input[type=date], input[type=number],
 input[type=search], select, textarea {
   width: 100%; padding: 9px 10px; border: 1px solid #c8d3dc; border-radius: 8px; font: inherit; font-size: 15px; background: #fff; color: inherit; }
 textarea { min-height: 84px; resize: vertical; }

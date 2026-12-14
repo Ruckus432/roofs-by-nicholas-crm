@@ -219,6 +219,9 @@ def make_lead(did):
     door.last_user_id = current_user.id
     db.session.add(Knock(door_id=door.id, user_id=current_user.id, status=door.status, notes="Lead created"))
     db.session.commit()
+    if appt:
+        from .calendars import sync_appt
+        sync_appt(appt)
     return jsonify(ok=True, door=_door_json(door),
                    job_url=None if current_user.is_canvasser else url_for("jobs.show", jid=job.id))
 

@@ -88,11 +88,11 @@ def create_app(config=None):
     login_manager.init_app(app)
 
     from . import models  # noqa: F401
-    from .routes import (auth, canvass, contact, contracts, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
+    from .routes import (auth, calendars, canvass, leads, contact, contracts, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
                          settings, sign)
 
     for bp in (auth.bp, dashboard.bp, customers.bp, jobs.bp, estimates.bp, invoices.bp, settings.bp, files.bp,
-               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp, canvass.bp):
+               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp, canvass.bp, calendars.bp, leads.bp):
         app.register_blueprint(bp)
 
     @app.before_request
@@ -104,7 +104,7 @@ def create_app(config=None):
         ep = request.endpoint or ""
         if not current_user.is_authenticated or not getattr(current_user, "is_canvasser", False):
             return None
-        if ep.startswith(("canvass.", "auth.", "sign.")) or ep in ("static", "dashboard.healthz", "contracts.sign_page", "contracts.logo"):
+        if ep.startswith(("canvass.", "auth.", "sign.")) or ep in ("static", "dashboard.healthz", "contracts.sign_page", "contracts.logo", "calendars.feed"):
             return None
         if request.method == "GET":
             return redirect(url_for("canvass.map_view"))
@@ -138,6 +138,8 @@ def _register_csrf(app):
         if not app.config.get("WTF_CSRF_ENABLED"):
             return
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            if (request.endpoint or "").startswith("leads.hook_"):
+                return  # outside services; protected by the secret link (and signatures/keys)
             sent = request.form.get("_csrf") or request.headers.get("X-CSRF-Token")
             if not sent or sent != session.get("_csrf"):
                 abort(400, "Your session expired. Go back, refresh the page and try again.")

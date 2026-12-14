@@ -6,9 +6,10 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
-from .. import db
+from .. import calsync, db
 from ..models import APPOINTMENT_KINDS, Appointment, Job, Task, User, Vendor
 from . import form_bool, form_date, form_str
+from .calendars import sync_appt
 
 bp = Blueprint("schedule", __name__)
 
@@ -223,6 +224,7 @@ def appt_new():
             if a.kind == "install" and not job.scheduled_date:
                 job.scheduled_date = a.start.date()
         db.session.commit()
+        sync_appt(a)
         flash("Added to the calendar.", "ok")
         return redirect(_back(url_for("schedule.calendar", month=a.start.strftime("%Y-%m"))))
     return _appt_form(a, job)
@@ -237,6 +239,7 @@ def appt_edit(aid):
             if a.job:
                 a.job.log("appointment", f"Removed {a.kind_label} on {a.start.strftime('%b')} {a.start.day}",
                           current_user)
+            calsync.remove(a)
             db.session.delete(a)
             db.session.commit()
             flash("Removed from the calendar.", "ok")
@@ -245,6 +248,7 @@ def appt_edit(aid):
         if not a.start:
             return _appt_form(a, a.job, "Pick a date.")
         db.session.commit()
+        sync_appt(a)
         flash("Saved.", "ok")
         return redirect(_back(url_for("schedule.calendar", month=a.start.strftime("%Y-%m"))))
     return _appt_form(a, a.job)

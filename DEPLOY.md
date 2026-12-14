@@ -51,4 +51,7 @@ Your main website isn't affected. Only the `crm.` address points to Render.
 - Give your crew their own logins under **Settings → Users**.
 - E-signature links in estimate emails now work for customers anywhere.
 - Download a full backup now and then (**Settings → Backup**) and keep it in OneDrive.
+- **Canvassing:** have reps open the CRM on their phones and allow location when asked.
+- **Calendars:** in the Microsoft app registration, add the *Calendars.ReadWrite* permission. For Google, follow Settings → Calendar sync. Each person then connects on Account → My calendar.
+- **Ad leads:** follow Settings → Lead sources for Meta, Google Ads and the website form. Use the Test buttons there first.
 - **Updates:** new code goes to the GitHub repository, and Render rebuilds and redeploys automatically. Your data and photos stay put.

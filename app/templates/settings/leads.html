@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Lead sources{% endblock %}
+{% macro urlbox(u) %}<input type="text" readonly value="{{ u }}" onclick="this.select()" style="width:100%;font-family:monospace;font-size:13px">{% endmacro %}
+{% block content %}
+<div class="pagehead"><div><h1>Lead sources</h1><div class="muted">New leads from Facebook/Instagram ads, Google ads and your website land on the board as jobs, with a “call them” task for today.</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('settings.index') }}">Settings</a></div></div>
+{% if not online %}<div class="flash info">These connections only work once the CRM is online (Meta and Google can't reach the copy on your PC). You can set everything up now and send test leads.</div>{% endif %}
+
+<form method="post">{{ csrf_field() }}
+<div class="card">
+  <h2>Where new leads go</h2>
+  <table class="list">
+    <tr class="small muted"><th style="text-align:left">From</th><th style="text-align:left">Company</th><th style="text-align:left">Board</th><th style="text-align:left">Assign to</th></tr>
+    {% for src, label in sources.items() %}
+    <tr><td><b>{{ label }}</b></td>
+      <td><select name="{{ src }}_company">{% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if cfg[src].company|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></td>
+      <td><select name="{{ src }}_board">{% for k, l in [('retail','Retail'),('insurance','Insurance'),('inspection','Inspection')] %}<option value="{{ k }}" {{ 'selected' if cfg[src].board == k }}>{{ l }}</option>{% endfor %}</select></td>
+      <td><select name="{{ src }}_rep"><option value="">Nobody (office)</option>{% for u in users if not u.is_canvasser %}<option value="{{ u.id }}" {{ 'selected' if cfg[src].rep|string == u.id|string }}>{{ u.name }}</option>{% endfor %}</select></td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2 style="margin:0">Facebook &amp; Instagram (Meta Lead Ads)</h2>{% if has_meta_secret and has_meta_token %}<span class="badge paid">Ready</span>{% endif %}</div>
+  <ol class="small" style="line-height:1.6">
+    <li>At <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com</a>, create an app (type “Business”) connected to your Business portfolio. Copy its <b>App secret</b> (App settings › Basic) below.</li>
+    <li>Add the <b>Webhooks</b> product › Page › Subscribe to <b>leadgen</b>, with this Callback URL and Verify token:
+      {{ urlbox(urls.meta) }}<div style="margin-top:4px">{{ urlbox(meta_verify) }}</div></li>
+    <li>Get a <b>Page access token</b> that never expires (Business settings › System users › Generate token, with <code>leads_retrieval</code>, <code>pages_manage_metadata</code>, <code>pages_show_list</code>, <code>pages_read_engagement</code> for your Page) and paste it below.</li>
+    <li>Subscribe your Page to the app (the token page or Graph API Explorer: POST <code>/&lt;page-id&gt;/subscribed_apps?subscribed_fields=leadgen</code>), then use Meta's <a href="https://developers.facebook.com/tools/lead-ads-testing" target="_blank" rel="noopener">Lead Ads Testing Tool</a> to send a test.</li>
+  </ol>
+  <div class="grid g2">
+    <div class="field"><label>App secret</label><input type="password" name="meta_app_secret" value="{{ '••••••••' if has_meta_secret }}" autocomplete="new-password"></div>
+    <div class="field"><label>Page access token</label><input type="password" name="meta_page_token" value="{{ '••••••••' if has_meta_token }}" autocomplete="new-password"></div>
+  </div>
+  <input type="hidden" name="meta_verify" value="{{ meta_verify }}">
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2 style="margin:0">Google Ads lead forms</h2></div>
+  <p class="small">In Google Ads, open the lead form asset › <b>Lead delivery</b> › Webhook integration. Paste this <b>Webhook URL</b> and <b>Key</b>, then click “Send test data”.</p>
+  <label class="small muted">Webhook URL</label>{{ urlbox(urls.google) }}
+  <div class="field" style="margin-top:8px;max-width:360px"><label>Key</label><input type="text" name="google_key" value="{{ google_key }}"></div>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2 style="margin:0">Website form or Zapier</h2></div>
+  <p class="small">Point your website's quote form at this address (method POST), or use it as the “Webhook” step in Zapier. Fields it understands: name (or first_name / last_name), phone, email, address, city, zip, message, service. Anything else goes in the job notes.</p>
+  {{ urlbox(urls.web) }}
+  <div class="field" style="margin-top:8px"><label>Thank-you page to send people to after the form (optional)</label><input type="url" name="web_thanks" value="{{ web_thanks }}" placeholder="https://roofsbynicholas.com/thank-you"></div>
+  <details class="small"><summary>Example form for your website</summary>
+<pre style="white-space:pre-wrap;background:#f4f6f8;padding:10px;border-radius:8px">&lt;form method="post" action="{{ urls.web }}"&gt;
+  &lt;input name="name" placeholder="Name" required&gt;
+  &lt;input name="phone" placeholder="Phone" required&gt;
+  &lt;input name="email" placeholder="Email"&gt;
+  &lt;input name="address" placeholder="Property address"&gt;
+  &lt;textarea name="message" placeholder="How can we help?"&gt;&lt;/textarea&gt;
+  &lt;input name="website" style="display:none" tabindex="-1" autocomplete="off"&gt;
+  &lt;button&gt;Get my free inspection&lt;/button&gt;
+&lt;/form&gt;</pre></details>
+</div>
+<button class="btn primary">Save</button>
+</form>
+
+<div class="card" style="margin-top:16px">
+  <div class="cardhead"><h2 style="margin:0">Recent leads</h2>
+    <form class="inline" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="test">
+      {% for src, label in sources.items() %}<button class="btn sm" name="source" value="{{ src }}">Test {{ label.split(' ')[0].split('/')[0] }}</button> {% endfor %}</form></div>
+  {% if recent %}
+  <table class="list">
+    {% for r in recent %}
+    <tr><td><b>{{ sources[r.source] }}</b>{% if r.is_test %} <span class="badge">test</span>{% endif %}<div class="small muted">{{ r.created_at|ago }}</div></td>
+      <td>{% if r.job %}<a href="{{ url_for('jobs.show', jid=r.job_id) }}">{{ r.job.customer.display_name }}</a>{% elif r.error %}<span style="color:var(--red)">{{ r.error }}</span>{% endif %}</td>
+      <td class="right">{% if r.error and r.source == 'meta' %}<form class="inline" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="retry"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm">Retry</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">None yet.</p>{% endif %}
+  <form method="post" onsubmit="return confirm('Make new links? The current ones stop working until you update Meta, Google and your website.')">{{ csrf_field() }}
+    <button class="btn sm link" name="action" value="new_token">Make new secret links</button></form>
+</div>
+{% endblock %}

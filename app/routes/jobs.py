@@ -194,6 +194,9 @@ def delete(jid):
         return redirect(url_for("jobs.show", jid=jid))
     for f in job.files:
         delete_stored(f)
+    from .. import calsync
+    for a in job.appointments:
+        calsync.remove(a)
     db.session.delete(job)
     db.session.commit()
     flash("Job deleted.", "ok")

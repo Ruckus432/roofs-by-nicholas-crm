@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Calendar settings{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Calendar</h1><div class="muted">Copy CRM appointments onto each person's Outlook or Google calendar.</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('settings.index') }}">Settings</a><a class="btn primary" href="{{ url_for('calendars.mine') }}">Connect my calendar</a></div></div>
+
+<div class="card" style="max-width:760px">
+  <h2>How it works</h2>
+  <p>Each person connects their own calendar on <b>Account › My calendar</b>. From then on, any appointment assigned to them (inspections, installs, adjuster meetings, the ones canvassers set) is added to their calendar, and moved or removed when it changes in the CRM. Changes made in Outlook or Google don't come back into the CRM.</p>
+  <table class="list">
+    {% for u in users %}<tr><td><b>{{ u.name }}</b></td><td>{% if u.cal_ms_account %}<span class="badge paid">Outlook</span> {% endif %}{% if u.cal_google_account %}<span class="badge paid">Google</span> {% endif %}{% if not (u.cal_ms_account or u.cal_google_account) %}<span class="muted small">Not connected</span>{% endif %}{% if u.cal_feed_token %} <span class="badge">Feed link</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card" style="max-width:760px">
+  <div class="cardhead"><h2 style="margin:0">Outlook</h2>{% if ms_ready %}<span class="badge paid">Ready</span>{% endif %}</div>
+  {% if ms_ready %}
+  <p>Outlook uses the same Microsoft app as company email. <b>One more step:</b> in the <a href="https://entra.microsoft.com" target="_blank" rel="noopener">Microsoft Entra admin center</a>, open the app registration › <b>API permissions</b> › Add a permission › Microsoft Graph › Delegated › <b>Calendars.ReadWrite</b>, then click <b>Grant admin consent</b>.</p>
+  {% else %}
+  <p class="muted">Set up Microsoft 365 email first (Settings › your company › Email). Calendar uses the same Microsoft app.</p>
+  {% endif %}
+</div>
+
+<form class="card" style="max-width:760px" method="post">{{ csrf_field() }}
+  <div class="cardhead"><h2 style="margin:0">Google Calendar</h2>{% if google_id and has_secret or env_google %}<span class="badge paid">Ready</span>{% endif %}</div>
+  {% if env_google %}<p>Google keys are set on the server (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).</p>{% else %}
+  <ol class="small" style="line-height:1.6">
+    <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> and create a project (e.g. “Roofs by Nicholas CRM”).</li>
+    <li><b>APIs &amp; Services › Library</b>: enable <b>Google Calendar API</b>.</li>
+    <li><b>OAuth consent screen</b>: External (or Internal if you use Google Workspace), app name “Roofs by Nicholas CRM”, add the scope <code>…/auth/calendar.events</code>. While it's in “Testing”, add each person's Gmail under Test users.</li>
+    <li><b>Credentials › Create credentials › OAuth client ID</b> › Web application. Under <b>Authorized redirect URIs</b> add exactly:<br>
+      <input type="text" readonly value="{{ redirect_uri }}" onclick="this.select()" style="width:100%;margin-top:4px">
+      {% if not online %}<span class="muted">On the PC this only works when you open the CRM at <b>localhost:5000</b> on that computer. Once the CRM is online, add the online address too.</span>{% endif %}</li>
+    <li>Paste the Client ID and Client secret here and save.</li>
+  </ol>
+  <div class="grid g2">
+    <div class="field"><label>Client ID</label><input type="text" name="google_client_id" value="{{ google_id }}" autocomplete="off"></div>
+    <div class="field"><label>Client secret</label><input type="password" name="google_client_secret" value="{{ '••••••••' if has_secret }}" autocomplete="new-password"></div>
+  </div>
+  {% if google_id %}<label class="check small"><input type="checkbox" name="clear_google" value="1"> Remove the Google keys</label>{% endif %}
+  {% endif %}
+  <div class="field" style="max-width:320px;margin-top:10px"><label>Time zone for calendar events</label>
+    <input type="text" name="timezone" value="{{ tz }}" placeholder="{{ tz_now }}"><div class="small muted">Midland is America/Chicago.</div></div>
+  <button class="btn primary">Save</button>
+</form>
+{% endblock %}

@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Account{% endblock %}
 {% block content %}
-<div class="pagehead"><div><h1>{{ current_user.name }}</h1><div class="muted">{{ current_user.email }} · {{ 'Admin' if current_user.is_admin else 'Staff' }}</div></div>
+<div class="pagehead"><div><h1>{{ current_user.name }}</h1><div class="muted">{{ current_user.email }} · {{ 'Admin' if current_user.is_admin else ('Canvasser' if current_user.is_canvasser else 'Staff') }}</div></div>
   <div class="actions"><form method="post" action="{{ url_for('auth.logout') }}">{{ csrf_field() }}<button class="btn">Log out</button></form></div></div>
+{% if not current_user.is_canvasser %}
+<div class="card" style="max-width:460px">
+  <div class="cardhead"><h2 style="margin:0">My calendar</h2><a class="btn sm" href="{{ url_for('calendars.mine') }}">{{ 'Manage' if current_user.cal_ms_account or current_user.cal_google_account else 'Connect' }}</a></div>
+  <p class="muted" style="margin:6px 0 0">{% if current_user.cal_ms_account or current_user.cal_google_account %}Your appointments are copied to {{ [current_user.cal_ms_account and 'Outlook', current_user.cal_google_account and 'Google']|select|join(' and ') }}.{% else %}Put your CRM appointments on your Outlook or Google calendar.{% endif %}</p>
+</div>
+{% endif %}
 <div class="card" style="max-width:460px">
   <h2>Change password</h2>
   <form method="post">{{ csrf_field() }}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}My calendar{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>My calendar</h1><div class="muted">Put the appointments assigned to you on the calendar you already use.</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('auth.account') }}">Account</a></div></div>
+
+{% if problems %}<div class="flash error">{{ problems }} appointment{{ 's' if problems != 1 }} couldn't be copied to your calendar. Fix the connection below, then click “Copy my appointments again”.</div>{% endif %}
+
+<div class="card" style="max-width:640px">
+  <div class="cardhead"><h2 style="margin:0">Outlook (Microsoft 365)</h2>{% if current_user.cal_ms_account %}<span class="badge paid">Connected</span>{% endif %}</div>
+  {% if current_user.cal_ms_account %}
+    <p>Appointments go to <b>{{ current_user.cal_ms_account }}</b>.</p>
+    <form method="post" action="{{ url_for('calendars.disconnect') }}">{{ csrf_field() }}<input type="hidden" name="which" value="outlook">
+      <label class="check small"><input type="checkbox" name="remove_events" value="1"> Also remove the copies from Outlook</label>
+      <button class="btn sm">Disconnect Outlook</button></form>
+  {% elif pending %}
+    <div id="msWait">
+      <p>On any phone or computer, open <a href="{{ pending.verification_uri }}" target="_blank" rel="noopener"><b>{{ pending.verification_uri }}</b></a>, enter this code, and sign in with your work Microsoft account:</p>
+      <p style="font-size:30px;font-weight:800;letter-spacing:3px;margin:6px 0">{{ pending.user_code }}</p>
+      <p class="small muted" id="msState">Waiting for you to sign in…</p>
+      <form method="post" action="{{ url_for('calendars.outlook_cancel') }}">{{ csrf_field() }}<button class="btn sm">Cancel</button></form>
+    </div>
+    <script>
+      (function poll() {
+        fetch("{{ url_for('calendars.outlook_status') }}").then((r) => r.json()).then((j) => {
+          if (j.state === 'connected') { location.reload(); return; }
+          if (j.state === 'error') { document.getElementById('msState').textContent = j.error; return; }
+          setTimeout(poll, 3000);
+        }).catch(() => setTimeout(poll, 5000));
+      })();
+    </script>
+  {% elif ms_ready %}
+    <p class="muted">Sign in once with your Microsoft account. After that, appointments assigned to you show up in your Outlook calendar, on your phone too.</p>
+    <form method="post" action="{{ url_for('calendars.outlook_start') }}">{{ csrf_field() }}<button class="btn primary">Connect Outlook</button></form>
+  {% else %}
+    <p class="muted">Not set up yet. {% if current_user.is_admin %}Set up Microsoft 365 email in <a href="{{ url_for('settings.index') }}">Settings</a> first; calendar uses the same Microsoft app (see <a href="{{ url_for('calendars.settings') }}">Settings › Calendar</a>).{% else %}Ask Greg to set up Microsoft 365 in Settings.{% endif %}</p>
+  {% endif %}
+</div>
+
+<div class="card" style="max-width:640px">
+  <div class="cardhead"><h2 style="margin:0">Google Calendar</h2>{% if current_user.cal_google_account %}<span class="badge paid">Connected</span>{% endif %}</div>
+  {% if current_user.cal_google_account %}
+    <p>Appointments go to <b>{{ current_user.cal_google_account }}</b>.</p>
+    <form method="post" action="{{ url_for('calendars.disconnect') }}">{{ csrf_field() }}<input type="hidden" name="which" value="google">
+      <label class="check small"><input type="checkbox" name="remove_events" value="1"> Also remove the copies from Google</label>
+      <button class="btn sm">Disconnect Google</button></form>
+  {% elif google_ready %}
+    <p class="muted">Sign in with Google. Appointments assigned to you will show up in your Google Calendar.</p>
+    <a class="btn primary" href="{{ url_for('calendars.google_start') }}">Connect Google Calendar</a>
+  {% else %}
+    <p class="muted">Not set up yet. {% if current_user.is_admin %}Add the Google sign-in keys in <a href="{{ url_for('calendars.settings') }}">Settings › Calendar</a>.{% else %}Ask Greg to set up Google in Settings.{% endif %}</p>
+  {% endif %}
+</div>
+
+{% if current_user.cal_ms_account or current_user.cal_google_account %}
+<form method="post" action="{{ url_for('calendars.resync') }}" style="margin-bottom:16px">{{ csrf_field() }}<button class="btn">Copy my appointments again</button></form>
+{% endif %}
+
+<div class="card" style="max-width:640px">
+  <h2>Calendar feed link</h2>
+  <p class="muted">No sign-in needed: subscribe to this link in any calendar app (Google: “Other calendars › From URL”; Outlook: “Add calendar › Subscribe from web”). It's read-only and the app refreshes it every few hours.{% if not online %} <b>This works once the CRM is online.</b>{% endif %}</p>
+  {% if feed %}
+    <input type="text" readonly value="{{ feed }}" onclick="this.select()" style="width:100%">
+    {% if current_user.is_admin %}<p class="small muted">Everyone's appointments (owner view): <code>{{ feed }}?all=1</code></p>{% endif %}
+    <form method="post" action="{{ url_for('calendars.feed_new') }}" style="margin-top:8px">{{ csrf_field() }}
+      <button class="btn sm">Make a new link</button> <button class="btn sm" name="off" value="1">Turn off</button></form>
+    <p class="small muted">Anyone with the link can see your appointments. Make a new link if it gets shared by mistake.</p>
+  {% else %}
+    <form method="post" action="{{ url_for('calendars.feed_new') }}">{{ csrf_field() }}<button class="btn">Create my feed link</button></form>
+  {% endif %}
+</div>
+{% endblock %}
