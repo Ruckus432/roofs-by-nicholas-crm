@@ -30,6 +30,7 @@ def index():
 @admin_required
 def company_new():
     co = Company(name="New company", short_name="New", prepared_by=current_user.name)
+    co.users.append(current_user._get_current_object())
     db.session.add(co)
     db.session.commit()
     return redirect(url_for("settings.company", cid=co.id))
@@ -236,10 +237,11 @@ def user_new():
     else:
         u = User(name=name, email=email, role="admin" if form_bool("admin") else "staff")
         u.set_password(pw)
+        u.companies = Company.query.order_by(Company.id).all()
         db.session.add(u)
         db.session.commit()
         flash(f"Added {name}. Give them the password you set; they can change it under Account.", "ok")
-    return redirect(url_for("settings.index") + "#users")
+    return redirect(url_for("companies.users"))
 
 
 @bp.route("/users/<int:uid>", methods=["POST"])
@@ -267,11 +269,11 @@ def user_update(uid):
         pw = request.form.get("password") or ""
         if len(pw) < 8:
             flash("Password must be at least 8 characters.", "error")
-            return redirect(url_for("settings.index") + "#users")
+            return redirect(url_for("companies.users"))
         u.set_password(pw)
     db.session.commit()
     flash("User updated.", "ok")
-    return redirect(url_for("settings.index") + "#users")
+    return redirect(url_for("companies.users"))
 
 
 # ---------------------------------------------------------------- backup

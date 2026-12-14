@@ -42,10 +42,36 @@ def lan_ip():
         return None
 
 
+def port_in_use():
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("0.0.0.0", PORT))
+        return False
+    except OSError:
+        return True
+    finally:
+        s.close()
+
+
 def main():
     os.chdir(HERE)
     sys.path.insert(0, HERE)
     os.environ.setdefault("TZ", "America/Chicago")
+
+    if port_in_use():
+        print()
+        print("  =============================================")
+        print("   The CRM is ALREADY RUNNING from an earlier start,")
+        print("   so this new copy can't start. Your browser would")
+        print("   keep showing the old version.")
+        print()
+        print("   To restart it:")
+        print("     1. Close every black \"Roofs by Nicholas CRM\" window.")
+        print("     2. If that doesn't do it, restart the computer.")
+        print("     3. Double-click Start CRM again.")
+        print("  =============================================")
+        print()
+        sys.exit(1)
 
     saved = backup_database()
 

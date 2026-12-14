@@ -84,6 +84,9 @@ def setup():
                 db.session.add(user)
                 db.session.commit()
                 seed_defaults()
+                from ..models import Company
+                user.companies = Company.query.order_by(Company.id).all()
+                db.session.commit()
                 login_user(user, remember=True)
                 flash("You're all set. Next, check your company info in Settings.", "ok")
                 return redirect(url_for("dashboard.home"))
@@ -112,6 +115,9 @@ def _restore():
     ensure_boards()
     ensure_stage_groups()
     t = result["tables"]
+    if not t.get("user_company"):  # a backup from before users were assigned to companies
+        from .. import _assign_everyone_to_all_companies
+        _assign_everyone_to_all_companies()
     flash(f"Restored {t.get('customer', 0)} customers, {t.get('job', 0)} jobs and {result['files']} photos/documents. "
           "Log in with your usual email and password.", "ok")
     return redirect(url_for("auth.login"))

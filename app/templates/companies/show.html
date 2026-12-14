@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ co.name }}{% endblock %}
+{% block content %}
+{% if companies|length > 1 %}
+<nav class="boardtabs">
+  {% for c in companies %}<a href="{{ url_for('companies.show', cid=c.id) }}" class="{{ 'on' if c.id == co.id }}" style="--c: {{ c.color_primary or '#174666' }}"><span class="dot" style="background:{{ c.color_primary or '#174666' }}"></span>{{ c.name }}</a>{% endfor %}
+  <a href="{{ url_for('companies.index') }}">Compare</a>
+</nav>
+{% endif %}
+
+<section class="co-hero" style="--cp: {{ co.color_primary or '#174666' }}; --ca: {{ co.color_accent or '#C0282D' }}">
+  <div class="co-brand">
+    {% if co.wordmark %}<img class="co-wordmark" src="{{ url_for('settings.company_image', cid=co.id, which='wordmark') }}" alt="{{ co.name }}">
+    {% else %}<h1 class="co-name">{{ co.name }}</h1>{% endif %}
+    <div class="co-meta">
+      {% if co.trade %}<span class="badge" style="background:color-mix(in srgb, var(--cp) 12%, white);color:var(--cp)">{{ co.trade }}</span>{% endif %}
+      {% if co.tagline %}<span class="muted">{{ co.tagline }}</span>{% endif %}
+    </div>
+    <div class="co-contact small">
+      {% if co.address %}<span>{{ co.address }}</span>{% endif %}
+      {% if co.office_phone %}<a href="tel:{{ co.office_phone|phone_link }}">Office {{ co.office_phone }}</a>{% endif %}
+      {% if co.cell_phone %}<a href="tel:{{ co.cell_phone|phone_link }}">Cell {{ co.cell_phone }}</a>{% endif %}
+      {% if co.email %}<a href="mailto:{{ co.email }}">{{ co.email }}</a>{% endif %}
+      {% if co.website %}<span>{{ co.website }}</span>{% endif %}
+    </div>
+  </div>
+  {% if co.mascot %}<img class="co-mascot" src="{{ url_for('settings.company_image', cid=co.id, which='mascot') }}" alt="">{% endif %}
+</section>
+
+<div class="pagehead">
+  <div class="actions" style="margin-left:0">
+    <a class="btn primary" href="{{ url_for('jobs.new', company=co.id) }}">+ New {{ co.name }} job</a>
+    <a class="btn" href="{{ url_for('jobs.board', company=co.id, board='all') }}">Job board</a>
+    <a class="btn" href="{{ url_for('money.reports', company=co.id) }}">Reports</a>
+    <a class="btn" href="{{ url_for('companies.users', company=co.id) }}">Team</a>
+    {% if current_user.is_admin %}<a class="btn" href="{{ url_for('settings.company', cid=co.id) }}">Company settings</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid g4 co-stats">
+  <div class="stat"><div class="l">Active jobs</div><div class="n">{{ n.active_jobs }}</div><div class="small muted">{{ n.pipeline_value|money }} in the pipeline</div></div>
+  <div class="stat"><div class="l">Estimates out</div><div class="n">{{ n.estimates_out }}</div><div class="small muted">{{ n.estimates_out_value|money }} waiting on a yes</div></div>
+  <div class="stat"><div class="l">Sold this year</div><div class="n">{{ n.sold_ytd|money }}</div><div class="small muted">{{ n.sold_ytd_count }} accepted estimate{{ '' if n.sold_ytd_count == 1 else 's' }}</div></div>
+  <div class="stat {{ 'alert' if n.overdue_count }}"><div class="l">Owed to {{ co.name }}</div><div class="n">{{ n.outstanding|money }}</div><div class="small muted">{% if n.overdue_count %}{{ n.overdue_total|money }} overdue · {% endif %}{{ n.collected_month|money }} collected this month</div></div>
+</div>
+
+<section class="panel dash-pipe" style="margin-bottom:16px;border-top-color:{{ co.color_primary or '#174666' }}">
+  <header>{{ co.name }} pipeline</header>
+  <div class="pipe5">
+    {% for g in pipeline %}
+    <a href="{{ url_for('jobs.board', group=g.key, view='list', board='all', company=co.id) }}" class="pg">
+      <span class="ball" style="background:{{ g.color }}">{{ g.letter }}</span>
+      <span class="pl">{{ g.label }}</span>
+      <span class="pn" style="color:{{ g.color }}">{{ g.count }}</span>
+      <span class="pv">{{ g.value|money if g.value else '--' }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid g2 co-cols">
+  <section class="panel" style="border-top-color:{{ co.color_primary or '#174666' }}">
+    <header>Newest active jobs</header>
+    <table class="list">
+      {% for j in recent %}
+      <tr class="click" data-href="{{ url_for('jobs.show', jid=j.id) }}">
+        <td><b>{{ j.customer.display_name }}</b><div class="small muted">{{ j.number }} · {{ j.address_line }}</div></td>
+        <td class="right nowrap"><span class="badge" style="background:color-mix(in srgb, {{ j.stage.color }} 15%, white);color:{{ j.stage.color }}">{{ j.stage.name }}</span>
+          {% if j.value_cents %}<div class="small muted">{{ j.value_cents|money }}</div>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td class="muted small">No active jobs yet. <a href="{{ url_for('jobs.new', company=co.id) }}">Add one</a>.</td></tr>{% endfor %}
+    </table>
+    <footer><span class="small muted">{{ n.active_jobs }} active</span><a href="{{ url_for('jobs.board', company=co.id, board='all') }}">View all</a></footer>
+  </section>
+
+  <section class="panel" style="border-top-color:{{ co.color_accent or '#C0282D' }}">
+    <header>Team ({{ team|length }})</header>
+    <table class="list">
+      {% for u in team %}
+      <tr {% if current_user.is_admin %}class="click" data-href="{{ url_for('companies.user_edit', uid=u.id) }}"{% endif %}>
+        <td style="width:40px"><span class="avatar" style="background:{{ u.color or '#174666' }}">{{ u.initials }}</span></td>
+        <td><b>{{ u.name }}</b><div class="small muted">{{ 'Admin' if u.is_admin else 'Staff' }}{{ ' · Sales' if u.is_sales }}{% if u.companies|length > 1 %} · also {{ u.companies|rejectattr('id', 'equalto', co.id)|map(attribute='name')|join(', ') }}{% endif %}</div></td>
+        <td class="right small">{% if u.phone %}<a href="tel:{{ u.phone|phone_link }}">{{ u.phone }}</a><br>{% endif %}<a href="mailto:{{ u.email }}" class="muted">{{ u.email }}</a></td>
+      </tr>
+      {% else %}<tr><td class="muted small">Nobody is assigned to {{ co.name }} yet.</td></tr>{% endfor %}
+    </table>
+    <footer><span></span>{% if current_user.is_admin %}<a href="{{ url_for('companies.user_new', company=co.id) }}">+ Add a person</a>{% else %}<a href="{{ url_for('companies.users', company=co.id) }}">User list</a>{% endif %}</footer>
+  </section>
+
+  <section class="panel">
+    <header>Estimates waiting on the customer</header>
+    <table class="list">
+      {% for e in open_estimates %}
+      <tr class="click" data-href="{{ url_for('estimates.show', eid=e.id) }}">
+        <td><b>{{ e.job.customer.display_name }}</b><div class="small muted">{{ e.number }} · sent {{ (e.sent_at or e.issue_date)|d }}</div></td>
+        <td class="right nowrap">{{ e.total_cents|money }}</td>
+      </tr>
+      {% else %}<tr><td class="muted small">No estimates out right now.</td></tr>{% endfor %}
+    </table>
+    <footer><span></span><a href="{{ url_for('estimates.index') }}">All estimates</a></footer>
+  </section>
+
+  <section class="panel">
+    <header>Unpaid invoices</header>
+    <table class="list">
+      {% for i in unpaid %}
+      <tr class="click" data-href="{{ url_for('invoices.show', iid=i.id) }}">
+        <td><b>{{ i.job.customer.display_name }}</b><div class="small muted">{{ i.number }}{% if i.due_date %} · due {{ i.due_date|d }}{% endif %}</div></td>
+        <td class="right nowrap"><span class="badge {{ i.display_status }}">{{ i.display_status }}</span><div>{{ i.balance_cents|money }}</div></td>
+      </tr>
+      {% else %}<tr><td class="muted small">Nothing owed. Nice.</td></tr>{% endfor %}
+    </table>
+    <footer><span></span><a href="{{ url_for('invoices.index', status='open') }}">All invoices</a></footer>
+  </section>
+</div>
+{% endblock %}

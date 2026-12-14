@@ -3,6 +3,8 @@
 {% block content %}
 <form action="{{ url_for('dashboard.search') }}" style="margin-bottom:14px"><input type="search" name="q" placeholder="Search customers, jobs, claim #…"></form>
 <div class="more">
+  {% for co in all_companies() %}<a href="{{ url_for('companies.show', cid=co.id) }}">{{ co.name }}<span>Company page &amp; team</span></a>
+  {% endfor %}<a href="{{ url_for('companies.users') }}">Users<span>Who works for which company</span></a>
   <a href="{{ url_for('customers.index') }}">Customers<span>Contact info &amp; history</span></a>
   <a href="{{ url_for('estimates.index') }}">Estimates<span>Drafts, sent, signed</span></a>
   <a href="{{ url_for('invoices.index') }}">Invoices<span>Unpaid &amp; overdue</span></a>

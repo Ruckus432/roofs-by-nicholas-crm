@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Companies</h1>
+  <div class="actions"><a class="btn" href="{{ url_for('companies.users') }}">User list</a></div>
+</div>
+<div class="grid g2 co-cards">
+  {% for co, n in cards %}
+  <a class="co-card" href="{{ url_for('companies.show', cid=co.id) }}" style="--cp: {{ co.color_primary or '#174666' }}; --ca: {{ co.color_accent or '#C0282D' }}">
+    <div class="co-card-head">
+      {% if co.wordmark %}<img src="{{ url_for('settings.company_image', cid=co.id, which='wordmark') }}" alt="{{ co.name }}">
+      {% else %}<b class="co-name">{{ co.name }}</b>{% endif %}
+      {% if co.trade %}<span class="badge">{{ co.trade }}</span>{% endif %}
+    </div>
+    <div class="co-card-stats">
+      <div><span>Active jobs</span><b>{{ n.active_jobs }}</b></div>
+      <div><span>Pipeline</span><b>{{ n.pipeline_value|money }}</b></div>
+      <div><span>Sold this year</span><b>{{ n.sold_ytd|money }}</b></div>
+      <div><span>Owed</span><b class="{{ 'red' if n.overdue_count }}">{{ n.outstanding|money }}</b></div>
+      <div><span>Team</span><b>{{ n.team_count }}</b></div>
+    </div>
+    <div class="co-card-foot">Open {{ co.name }} &rarr;</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

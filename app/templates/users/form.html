@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add a user' if new else u.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ 'Add a user' if new else u.name }}</h1>
+  <div class="actions"><a class="btn" href="{{ url_for('companies.users') }}">Back to users</a></div>
+</div>
+<form method="post" class="card" autocomplete="off">{{ csrf_field() }}
+  <h2>Who</h2>
+  <div class="grid g3">
+    <div class="field"><label>Name</label><input type="text" name="name" value="{{ u.name or '' }}" required></div>
+    <div class="field"><label>Email (their login)</label><input type="email" name="email" value="{{ u.email or '' }}" required></div>
+    <div class="field"><label>Mobile phone</label><input type="tel" name="phone" value="{{ u.phone or '' }}"></div>
+  </div>
+
+  <h2 style="margin-top:8px">Works for</h2>
+  <p class="small muted" style="margin-top:-4px">They show on each checked company's page and team list.</p>
+  <div class="co-checks">
+    {% for co in companies %}
+    <label class="co-check" style="--cp: {{ co.color_primary or '#174666' }}"><input type="checkbox" name="company_id" value="{{ co.id }}" {{ 'checked' if co.id in checked }}> {{ co.name }}</label>
+    {% endfor %}
+  </div>
+
+  <h2 style="margin-top:16px">Access</h2>
+  <div class="grid g3">
+    <div class="field"><label>Role</label>
+      <select name="role"><option value="staff" {{ 'selected' if u.role != 'admin' }}>Staff: customers, jobs, estimates, invoices</option>
+        <option value="admin" {{ 'selected' if u.role == 'admin' }}>Admin: also Settings, users and deleting</option></select></div>
+    <div class="field"><label>{{ 'Temporary password' if new else 'New password (leave blank to keep)' }}</label>
+      <input type="text" name="password" minlength="8" {{ 'required' if new }} autocomplete="new-password"></div>
+    <div class="field"><label>Calendar color</label><input type="color" name="color" value="{{ u.color or '#174666' }}"></div>
+  </div>
+  {% if not new %}<label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if u.active }}> Active (unchecked: can't log in, hidden from lists)</label>{% endif %}
+
+  <h2 style="margin-top:16px">Sales &amp; commission</h2>
+  <label class="check small"><input type="checkbox" name="is_sales" value="1" {{ 'checked' if u.is_sales }}> Salesperson (new jobs they create are assigned to them)</label>
+  <div class="grid g3" style="margin-top:6px">
+    <div class="field"><label>Commission %</label><input type="text" name="commission_rate" value="{{ u.commission_rate|qty if u.commission_rate else '' }}" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><label>Paid on</label><select name="commission_basis"><option value="contract" {{ 'selected' if u.commission_basis != 'profit' }}>Contract</option><option value="profit" {{ 'selected' if u.commission_basis == 'profit' }}>Gross profit</option></select></div>
+  </div>
+
+  <div style="margin-top:14px"><button class="btn primary">{{ 'Add user' if new else 'Save' }}</button></div>
+</form>
+{% endblock %}

@@ -14,9 +14,10 @@
 {% if current_user.is_authenticated %}
 <header class="topbar"><div class="in">
   <a class="brand" href="{{ url_for('dashboard.home') }}">Roofs by Nicholas <span>CRM</span></a>
-  {% set more_eps = ('customers.', 'estimates.', 'invoices.', 'orders.', 'money.', 'settings.', 'dashboard.more', 'auth.account') %}
+  {% set more_eps = ('companies.', 'customers.','estimates.', 'invoices.', 'orders.', 'money.', 'settings.', 'dashboard.more', 'auth.account') %}
   <nav class="topnav">
     <a href="{{ url_for('dashboard.home') }}" class="{{ 'on' if ep.startswith('dashboard.home') }}">Home</a>
+    <a href="{{ url_for('companies.index') }}" class="{{ 'on' if ep.startswith('companies.') }}">Companies</a>
     <a href="{{ url_for('jobs.board') }}" class="{{ 'on' if ep.startswith('jobs.') or ep.startswith('files.') }}">Jobs</a>
     <a href="{{ url_for('schedule.calendar') }}" class="{{ 'on' if ep.startswith('schedule.calendar') or ep.startswith('schedule.appt') }}">Calendar</a>
     <a href="{{ url_for('schedule.tasks') }}" class="{{ 'on' if ep.startswith('schedule.task') }}">Tasks{% if my_task_count() %} <span class="navn">{{ my_task_count() }}</span>{% endif %}</a>

@@ -8,7 +8,7 @@
 <div class="card flush">
   <table class="list" id="picklist">
     {% for c in customers %}
-    <tr class="click" data-href="{{ url_for('jobs.new', customer_id=c.id) }}" data-s="{{ (c.display_name ~ ' ' ~ (c.phone or '') ~ ' ' ~ (c.street or ''))|lower }}">
+    <tr class="click" data-href="{{ url_for('jobs.new', customer_id=c.id, company=request.args.get('company', type=int)) }}" data-s="{{ (c.display_name ~ ' ' ~ (c.phone or '') ~ ' ' ~ (c.street or ''))|lower }}">
       <td><b>{{ c.display_name }}</b><div class="small muted">{{ c.address_line }}</div></td><td class="hide-sm">{{ c.phone or '' }}</td></tr>
     {% else %}<tr><td class="empty">No customers yet. Add one first.</td></tr>{% endfor %}
   </table>
