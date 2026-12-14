@@ -49,8 +49,13 @@ def new():
 @login_required
 def show(iid):
     inv = _get(iid)
+    from .payments import pay_url
+
+    link = pay_url(inv)
+    if link and db.session.dirty:
+        db.session.commit()  # saves a new payment link
     return render_template("invoices/show.html", inv=inv, preview=render_html(inv, "invoice"),
-                           methods=PAYMENT_METHODS)
+                           methods=PAYMENT_METHODS, pay_link=link)
 
 
 @bp.route("/<int:iid>/edit", methods=["GET", "POST"])

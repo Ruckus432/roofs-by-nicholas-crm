@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Online payments{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Online payments</h1><div class="muted">Customers pay invoices by card or bank transfer from a link. The CRM marks the invoice paid by itself.</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('settings.index') }}">Settings</a></div></div>
+{% if not online %}<div class="flash info">Customers can only open payment links once the CRM is online. You can connect Stripe now and try it yourself in test mode.</div>{% endif %}
+
+<div class="card" style="max-width:820px">
+  <h2>Set up (about 10 minutes, once per company)</h2>
+  <ol class="small" style="line-height:1.7;margin-bottom:0">
+    <li>Create a free account at <a href="https://dashboard.stripe.com/register" target="_blank" rel="noopener">stripe.com</a> and finish the business details and bank account for payouts. If both companies have their own bank accounts, make a Stripe account for each (one login can hold both).</li>
+    <li>In Stripe: <b>Developers › API keys</b>. Copy the <b>Secret key</b> (starts with <code>sk_live_</code>) and paste it below. To practice first, use the test key (<code>sk_test_</code>).</li>
+    <li>In Stripe: <b>Settings › Payment methods</b>, make sure <b>Cards</b> and <b>ACH Direct Debit</b> are on. Under <b>Settings › Customer emails</b>, turn on receipts for successful payments.</li>
+    <li>In Stripe: <b>Developers › Webhooks › Add endpoint</b>. Paste that company's <b>webhook address</b> below, pick the events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code> and <code>checkout.session.async_payment_failed</code>, then copy the <b>Signing secret</b> (<code>whsec_…</code>) back here. This is what marks bank transfers paid days later.</li>
+  </ol>
+</div>
+
+{% for co in companies %}
+<form class="card" method="post" style="max-width:820px">{{ csrf_field() }}<input type="hidden" name="company_id" value="{{ co.id }}">
+  <div class="cardhead"><h2 style="margin:0">{{ co.name }}</h2>
+    {% if co.stripe_account %}<span class="badge {{ 'sent' if is_test(co) else 'paid' }}">{{ co.stripe_account }}</span>{% elif co.stripe_secret_key %}<span class="badge overdue">Key not working</span>{% else %}<span class="badge">Not connected</span>{% endif %}</div>
+  <div class="grid g2">
+    <div class="field"><label>Stripe secret key</label><input type="password" name="secret_key" value="{{ '••••••••••' if co.stripe_secret_key }}" autocomplete="new-password" placeholder="sk_live_…"></div>
+    <div class="field"><label>Webhook signing secret</label><input type="password" name="webhook_secret" value="{{ '••••••••••' if co.stripe_webhook_secret }}" autocomplete="new-password" placeholder="whsec_…"></div>
+  </div>
+  <div class="field"><label>Webhook address for {{ co.name }}</label><input type="text" readonly value="{{ hooks[co.id] }}" onclick="this.select()" style="font-family:monospace;font-size:13px"></div>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 12px">
+    <label class="check"><input type="checkbox" name="pay_by_card" value="1" {{ 'checked' if co.pay_by_card }}> Accept cards (Stripe fee about 2.9% + 30¢)</label>
+    <label class="check"><input type="checkbox" name="pay_by_bank" value="1" {{ 'checked' if co.pay_by_bank }}> Accept bank transfers (about 0.8%, max $5)</label>
+  </div>
+  <button class="btn primary">Save &amp; check connection</button>
+  {% if co.stripe_secret_key %}<button class="btn" name="action" value="disconnect" onclick="return confirm('Turn off online payments for {{ co.name }}?')">Disconnect</button>{% endif %}
+</form>
+{% endfor %}
+<p class="small muted" style="max-width:820px">Check Stripe's pricing page for current fees. Money lands in your bank on Stripe's payout schedule (usually 2 business days for cards). Instant Payouts to a debit card are available in Stripe for an extra fee.</p>
+{% endblock %}

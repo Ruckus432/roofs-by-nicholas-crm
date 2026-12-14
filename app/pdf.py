@@ -52,6 +52,9 @@ def render_html(doc, kind):
     ctx = doc_context(doc, kind)
     if kind in ("estimate", "contract") and getattr(doc, "signature_png", None):
         ctx["signature"] = data_uri(doc.signature_png, "image/png")
+    if kind == "invoice" and doc.balance_cents > 0:
+        from .routes.payments import pay_url
+        ctx["pay_url"] = pay_url(doc)
     return render_template(TEMPLATES[kind], **ctx)
 
 

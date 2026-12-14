@@ -89,6 +89,7 @@ Under **More → Users** you can add crew or office staff and check which compan
 - **Camera.** The camera button on a job takes photo after photo and files each one in the album you pick. The live camera needs the online (https) version; on the PC it uses your phone's normal camera instead.
 - **Canvassing.** A map of every door knocked, colored by result (not home, come back, appointment…). Tap a house, tap the result. Turn a door into a lead with an inspection appointment. Draw territories and assign reps; see where reps are on the map and who's leading. Give hired door knockers **Canvasser** access (Settings → Users): they only see the map and their own leads. Phones only share location over https, so this is for the online version.
 - **Calendar sync.** Each person can put their appointments on their own Outlook or Google calendar (Account → My calendar). Setup is under Settings → Calendar sync.
+- **Online payments.** Connect Stripe under Settings → Online payments and every invoice gets a pay link (card or bank transfer) in its email and PDF. Customers can also pay right after signing a contract. Paid invoices mark themselves paid and the job moves to Paid.
 - **Lead sources.** Facebook/Instagram lead ads, Google Ads lead forms and your website's quote form create jobs automatically with a call-them task. Setup is under Settings → Lead sources (works once the CRM is online).
 
 ## 4. Everyday use

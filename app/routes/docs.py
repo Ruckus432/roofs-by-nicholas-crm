@@ -104,8 +104,12 @@ def default_email(doc, kind):
     else:
         due = f" and is due {long_date(doc.due_date)}" if doc.due_date else ""
         subject = f"Invoice {doc.number} from {co.name}"
+        from .payments import pay_url
+
+        link = pay_url(doc) if doc.balance_cents > 0 else None
         body = (f"Hi {first},\n\nThank you for choosing {co.name}. Invoice {doc.number} for "
                 f"{job.title.lower()} is attached. The balance is ${doc.balance_cents / 100:,.2f}{due}.\n\n"
+                + (f"Pay online by card or bank transfer:\n{link}\n\n" if link else "")
                 + ((doc.payment_instructions or co.payment_instructions or "").strip() + "\n\n")
                 + sig)
     return subject, body

@@ -23,7 +23,7 @@
       {% if inv.payments %}
       <ul class="feed" style="margin-bottom:10px">
         {% for p in inv.payments %}
-        <li style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>{{ p.amount_cents|money }}</b> · {{ dict(methods).get(p.method, p.method) }}{% if p.reference %} #{{ p.reference }}{% endif %}
+        <li style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>{{ p.amount_cents|money }}</b> · {{ dict(methods).get(p.method, p.method) }}{% if p.reference and p.reference[:3] not in ('pi_', 'cs_') %} #{{ p.reference }}{% endif %}
           <div class="when">{{ p.paid_on|d }}{% if p.note %} · {{ p.note }}{% endif %}</div></div>
           <form method="post" action="{{ url_for('invoices.delete_payment', pid=p.id) }}" data-confirm="Remove this payment?">{{ csrf_field() }}<button class="btn link small" title="Remove">Remove</button></form></li>
         {% endfor %}
@@ -43,6 +43,21 @@
       </form>
       {% else %}<div class="flash ok" style="margin:0">Paid in full.</div>{% endif %}
     </div>
+    {% endif %}
+
+    {% if pay_link and inv.balance_cents > 0 %}
+    <div class="card">
+      <h2>Online payment</h2>
+      <p class="small muted" style="margin-top:-4px">Send this link and the customer can pay {{ inv.balance_cents|money }} by {{ 'card or bank transfer' if inv.job.company.pay_by_card and inv.job.company.pay_by_bank else ('card' if inv.job.company.pay_by_card else 'bank transfer') }}. It's also in the invoice email and PDF, and the invoice marks itself paid.</p>
+      <input type="text" readonly value="{{ pay_link }}" onclick="this.select()" style="width:100%;font-size:13px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn sm" type="button" onclick="navigator.clipboard.writeText('{{ pay_link }}').then(() => { this.textContent = 'Copied'; })">Copy link</button>
+        {% if inv.job.customer.phone %}<a class="btn sm" href="sms:{{ inv.job.customer.phone|replace(' ', '') }}?&body={{ ('Hi ' ~ (inv.job.customer.first_name or '') ~ ', here is the link to pay invoice ' ~ inv.number ~ ' from ' ~ inv.job.company.name ~ ': ' ~ pay_link)|urlencode }}">Text it</a>{% endif %}
+        <a class="btn sm" href="{{ pay_link }}" target="_blank" rel="noopener">Open (in person)</a>
+      </div>
+    </div>
+    {% elif inv.status != 'void' and inv.balance_cents > 0 and current_user.is_admin %}
+    <p class="small muted">Want customers to pay this online? <a href="{{ url_for('payments.settings') }}">Connect Stripe</a>.</p>
     {% endif %}
 
     <div class="card">

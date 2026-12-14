@@ -61,6 +61,12 @@ class Company(db.Model):
     ms_client_id = db.Column(db.String(64))
     ms_account = db.Column(db.String(200))
     ms_token_cache = db.Column(db.Text)
+    # online payments (Stripe)
+    stripe_secret_key = db.Column(db.Text)
+    stripe_webhook_secret = db.Column(db.Text)
+    stripe_account = db.Column(db.String(160))  # display name of the connected Stripe account
+    pay_by_card = db.Column(db.Boolean, default=True)
+    pay_by_bank = db.Column(db.Boolean, default=True)
 
     jobs = db.relationship("Job", back_populates="company")
     users = db.relationship("User", secondary="user_company", back_populates="companies", order_by="User.name")
@@ -729,6 +735,7 @@ class Invoice(DocMixin, db.Model):
     notes = db.Column(db.Text)
     payment_instructions = db.Column(db.Text)
     sent_at = db.Column(db.DateTime)
+    pay_token = db.Column(db.String(64), index=True)  # customer's online payment link
     created_at = db.Column(db.DateTime, default=utcnow)
 
     job = db.relationship("Job", back_populates="invoices")
@@ -790,7 +797,8 @@ class Payment(db.Model):
 
 
 PAYMENT_METHODS = [("check", "Check"), ("cash", "Cash"), ("zelle", "Zelle"),
-                   ("insurance", "Insurance check"), ("card", "Card"), ("other", "Other")]
+                   ("insurance", "Insurance check"), ("card", "Card"), ("bank", "Bank transfer (ACH)"),
+                   ("other", "Other")]
 
 
 class EmailLog(db.Model):

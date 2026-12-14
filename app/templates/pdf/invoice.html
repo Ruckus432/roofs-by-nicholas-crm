@@ -41,14 +41,16 @@
       {% if doc.tax_cents %}<tr class="minor"><td style="text-align:right">Sales tax ({{ doc.tax_rate|qty }}%)</td><td class="num">{{ doc.tax_cents|money }}</td></tr>{% endif %}
       {% if doc.discount_cents %}<tr class="minor"><td style="text-align:right">Discount</td><td class="num">-{{ doc.discount_cents|money }}</td></tr>{% endif %}
       <tr class="minor"><td style="text-align:right"><b>Total</b></td><td class="num"><b>{{ doc.total_cents|money }}</b></td></tr>
-      {% for p in doc.payments %}<tr class="minor"><td style="text-align:right;color:{{ co.color_gray }}">Payment {{ p.paid_on|numdate }}{% if p.reference %} (#{{ p.reference }}){% endif %}</td><td class="num">-{{ p.amount_cents|money }}</td></tr>{% endfor %}
+      {% for p in doc.payments %}<tr class="minor"><td style="text-align:right;color:{{ co.color_gray }}">Payment {{ p.paid_on|numdate }}{% if p.reference and p.reference[:3] in ('pi_', 'cs_') %} (online){% elif p.reference %} (#{{ p.reference }}){% endif %}</td><td class="num">-{{ p.amount_cents|money }}</td></tr>{% endfor %}
       <tr class="totalbar"><td>BALANCE DUE</td><td class="num">{{ doc.balance_cents|money }}</td></tr>
     </table>
   </td>
 </tr></table>
 
-{% if doc.payment_instructions and doc.balance_cents > 0 %}
-<div class="keep"><h2 class="sec">How to Pay</h2><ul class="b">{% for ln in doc.payment_instructions|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>
+{% if (doc.payment_instructions or pay_url) and doc.balance_cents > 0 %}
+<div class="keep"><h2 class="sec">How to Pay</h2><ul class="b">
+  {% if pay_url %}<li><b>Pay online by card or bank transfer:</b> <a href="{{ pay_url }}" style="color:{{ co.color_primary }}">{{ pay_url }}</a></li>{% endif %}
+  {% for ln in (doc.payment_instructions or '')|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>
 {% endif %}
 {% if co.invoice_footer %}<p style="margin-top:14pt;text-align:center;color:{{ co.color_primary }};font-weight:bold">{{ co.invoice_footer }}</p>{% endif %}
 {% endblock %}

@@ -29,6 +29,9 @@
     <div style="font-size:44px">✅</div>
     <h1>Thank you{% if c.signed_name %}, {{ c.signed_name.split(' ')[0] }}{% endif %}!</h1>
     <p class="muted">Your {{ c.title|lower }} was signed on {{ c.signed_at|d }}. {{ co.name }} will send you a copy.</p>
+    {% set dep_inv, dep_link = open_invoice_link(c.job) %}
+    {% if dep_link %}<a class="btn red" style="font-size:17px;padding:14px 22px;margin:6px 0 10px" href="{{ dep_link }}">Pay {{ dep_inv.balance_cents|money }} now</a>
+    <div class="small muted" style="margin-bottom:10px">{{ dep_inv.title or ('Invoice ' ~ dep_inv.number) }}</div>{% endif %}
     {% if in_person %}<a class="btn primary" href="{{ url_for('contracts.show', cid=c.id) }}">Back to the contract</a>{% endif %}
   </div>
   {% else %}
