@@ -66,7 +66,9 @@ Under **Settings → Job stages** you can rename, reorder, recolor and add stage
 | email or mark an invoice sent | Invoiced |
 | record payments that cover every invoice | Paid |
 
-Under **Settings → Users** you can add crew or office staff. Staff can do everything except change Settings and delete records.
+Under **More → Users** you can add crew or office staff and check which company each person works for (Roofs by Nicholas, Tall City Exteriors or both). Staff can see the user list and do everything except change Settings, add or edit users, and delete records.
+
+**Companies** in the top bar opens a page for each company: its logos and contact info, active jobs, estimates out, sales this year, money owed, its pipeline, newest jobs, unpaid invoices and its team.
 
 ## 3. What's in it
 

@@ -50,6 +50,17 @@ def _add_missing_columns():
                     conn.execute(text(f'UPDATE "{table.name}" SET "{col.name}" = :v'), {"v": default})
 
 
+def _assign_everyone_to_all_companies():
+    """The first time an existing CRM gets user-per-company lists, put everyone on every company
+    so nobody disappears from a company page. Admins can narrow it down under Users."""
+    from .models import Company, User
+
+    companies = Company.query.all()
+    for u in User.query.all():
+        u.companies = list(companies)
+    db.session.commit()
+
+
 def _local_secret(folder):
     """On a personal computer there's no env var, so keep a random key in the instance folder."""
     path = os.path.join(folder, "secret_key")
@@ -88,11 +99,12 @@ def create_app(config=None):
     login_manager.init_app(app)
 
     from . import models  # noqa: F401
-    from .routes import (auth, calendars, canvass, leads, contact, contracts, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
-                         settings, sign)
+    from .routes import (auth, calendars, canvass, companies, contact, contracts, customers, dashboard, estimates, files,
+                         invoices, jobs, leads, money, orders, schedule, settings, sign)
 
     for bp in (auth.bp, dashboard.bp, customers.bp, jobs.bp, estimates.bp, invoices.bp, settings.bp, files.bp,
-               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp, canvass.bp, calendars.bp, leads.bp):
+               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp, canvass.bp, calendars.bp, leads.bp,
+               companies.bp):
         app.register_blueprint(bp)
 
     @app.before_request
@@ -114,8 +126,13 @@ def create_app(config=None):
     _register_filters(app)
 
     with app.app_context():
+        from sqlalchemy import inspect
+
+        had_user_company = inspect(db.engine).has_table("user_company")
         db.create_all()
         _add_missing_columns()
+        if not had_user_company:
+            _assign_everyone_to_all_companies()
         from .seed import ensure_brand_assets
         ensure_brand_assets()  # existing installs pick up the built-in logos
         from .models import ensure_boards, ensure_stage_groups

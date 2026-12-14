@@ -161,4 +161,10 @@ def test_user_role_changes(app, client):
     post(client, "/settings/users/1", dict(action="canvasser"))  # can't demote yourself
     with app.app_context():
         assert db.session.get(User, uid).role == "canvasser" and db.session.get(User, 1).role == "admin"
-    assert "Canvasser" in client.get("/settings/").get_data(as_text=True)
+    assert "Canvasser" in client.get("/users").get_data(as_text=True)
+    assert 'value="canvasser"' in client.get("/users/new").get_data(as_text=True)
+    # the Users page form can make a canvasser too
+    r = post(client, "/users/new", dict(name="Door Two", email="two@example.com", password="knockknock", role="canvasser",
+                                        company_id="1"))
+    with app.app_context():
+        assert User.query.filter_by(email="two@example.com").one().is_canvasser

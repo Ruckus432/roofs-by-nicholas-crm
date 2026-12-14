@@ -63,6 +63,7 @@ class Company(db.Model):
     ms_token_cache = db.Column(db.Text)
 
     jobs = db.relationship("Job", back_populates="company")
+    users = db.relationship("User", secondary="user_company", back_populates="companies", order_by="User.name")
 
     @property
     def label(self):
@@ -96,6 +97,14 @@ def text_templates_for(job, user):
 
 
 # ---------------------------------------------------------------- users
+# Which companies each person works for (Roofs by Nicholas, Tall City Exteriors or both)
+user_company = db.Table(
+    "user_company",
+    db.Column("user_id", db.Integer, db.ForeignKey("user.id"), primary_key=True),
+    db.Column("company_id", db.Integer, db.ForeignKey("company.id"), primary_key=True),
+)
+
+
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
@@ -115,6 +124,13 @@ class User(UserMixin, db.Model):
     cal_feed_token = db.Column(db.String(64))
     active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=utcnow)
+
+    companies = db.relationship("Company", secondary=user_company, back_populates="users", order_by="Company.id")
+
+    @property
+    def initials(self):
+        parts = (self.name or "?").split()
+        return (parts[0][0] + (parts[-1][0] if len(parts) > 1 else "")).upper()
 
     def set_password(self, pw):
         self.password_hash = generate_password_hash(pw)

@@ -48,64 +48,11 @@
 
 <div class="card" id="users">
   <h2>Users</h2>
-  <p class="small muted" style="margin-top:-4px">Staff can manage customers, jobs, estimates and invoices. Admins can also change Settings and delete records. Canvassers only see the door-knocking map and the leads they've set.</p>
-  <table class="list">
-    {% for u in users %}
-    <tr>
-      <td><b>{{ u.name }}</b> {% if not u.active %}<span class="badge void">inactive</span>{% endif %}{% if u.is_sales %} <span class="badge">Sales</span>{% endif %}
-        <div class="small muted">{{ u.email }} · {{ 'Admin' if u.is_admin else ('Canvasser' if u.is_canvasser else 'Staff') }}{% if u.commission_rate %} · {{ u.commission_rate|qty }}% of {{ 'gross profit' if u.commission_basis == 'profit' else 'contract' }}{% endif %}</div></td>
-      <td class="right">
-        {% if u.id != current_user.id %}
-        <form class="inline" method="post" action="{{ url_for('settings.user_update', uid=u.id) }}">{{ csrf_field() }}
-          {% if u.active %}<button class="btn sm" name="action" value="deactivate">Deactivate</button>{% else %}<button class="btn sm" name="action" value="activate">Reactivate</button>{% endif %}
-          {% if not u.is_admin %}<button class="btn sm" name="action" value="admin">Make admin</button>{% endif %}
-          {% if u.is_admin or u.is_canvasser %}<button class="btn sm" name="action" value="staff">Make staff</button>{% endif %}
-          {% if not u.is_canvasser %}<button class="btn sm" name="action" value="canvasser">Make canvasser</button>{% endif %}
-        </form>
-        <details style="display:inline-block;text-align:left"><summary class="btn sm">Sales &amp; commission</summary>
-          <form method="post" action="{{ url_for('settings.user_update', uid=u.id) }}" style="margin-top:6px;min-width:260px">{{ csrf_field() }}
-            <label class="check small"><input type="checkbox" name="is_sales" value="1" {{ 'checked' if u.is_sales }}> Salesperson (new jobs they create are assigned to them)</label>
-            <div class="grid g2" style="margin-top:6px">
-              <div class="field"><label>Commission %</label><input type="text" name="commission_rate" value="{{ u.commission_rate|qty if u.commission_rate else '' }}" inputmode="decimal" placeholder="0"></div>
-              <div class="field"><label>Paid on</label><select name="commission_basis"><option value="contract" {{ 'selected' if u.commission_basis != 'profit' }}>Contract</option><option value="profit" {{ 'selected' if u.commission_basis == 'profit' }}>Gross profit</option></select></div>
-            </div>
-            <div class="field"><label>Mobile phone</label><input type="tel" name="phone" value="{{ u.phone or '' }}"></div>
-            <button class="btn sm primary" name="action" value="sales">Save</button>
-          </form>
-        </details>
-        <details style="display:inline-block;text-align:left"><summary class="btn sm">Reset password</summary>
-          <form method="post" action="{{ url_for('settings.user_update', uid=u.id) }}" style="display:flex;gap:6px;margin-top:6px">{{ csrf_field() }}
-            <input type="text" name="password" minlength="8" placeholder="New password" required><button class="btn sm" name="action" value="password">Set</button></form>
-        </details>
-        {% else %}<a class="btn sm" href="{{ url_for('auth.account') }}">Change my password</a>
-        <details style="display:inline-block;text-align:left"><summary class="btn sm">Sales &amp; commission</summary>
-          <form method="post" action="{{ url_for('settings.user_update', uid=u.id) }}" style="margin-top:6px;min-width:260px">{{ csrf_field() }}
-            <label class="check small"><input type="checkbox" name="is_sales" value="1" {{ 'checked' if u.is_sales }}> Salesperson</label>
-            <div class="grid g2" style="margin-top:6px">
-              <div class="field"><label>Commission %</label><input type="text" name="commission_rate" value="{{ u.commission_rate|qty if u.commission_rate else '' }}" inputmode="decimal" placeholder="0"></div>
-              <div class="field"><label>Paid on</label><select name="commission_basis"><option value="contract" {{ 'selected' if u.commission_basis != 'profit' }}>Contract</option><option value="profit" {{ 'selected' if u.commission_basis == 'profit' }}>Gross profit</option></select></div>
-            </div>
-            <div class="field"><label>Mobile phone</label><input type="tel" name="phone" value="{{ u.phone or '' }}"></div>
-            <button class="btn sm primary" name="action" value="sales">Save</button>
-          </form>
-        </details>{% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </table>
-  <h3>Add a user</h3>
-  <form method="post" action="{{ url_for('settings.user_new') }}">{{ csrf_field() }}
-    <div class="grid g3">
-      <div class="field"><label>Name</label><input type="text" name="name" required></div>
-      <div class="field"><label>Email</label><input type="email" name="email" required></div>
-      <div class="field"><label>Temporary password</label><input type="text" name="password" minlength="8" required></div>
-    </div>
-    <div class="field" style="max-width:320px"><label>Access</label><select name="role">
-      <option value="staff">Staff: everything except Settings</option>
-      <option value="admin">Admin: everything</option>
-      <option value="canvasser">Canvasser: door-knocking map and their own leads</option></select></div>
-    <button class="btn primary">Add user</button>
-  </form>
+  <p class="small muted" style="margin-top:-4px">Add people, reset passwords, set roles and commission, and choose which company each person works for.</p>
+  <p>{{ users|selectattr('active')|list|length }} active user{{ '' if users|selectattr('active')|list|length == 1 else 's' }}:
+    {% for co in companies %}<a href="{{ url_for('companies.users', company=co.id) }}">{{ co.name }} {{ co.users|selectattr('active')|list|length }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+  <a class="btn primary" href="{{ url_for('companies.users') }}">Open the user list</a>
+  <a class="btn" href="{{ url_for('companies.user_new') }}">+ Add a user</a>
 </div>
 <div class="card">
   <div class="cardhead"><h2 style="margin:0">Contract templates</h2><a class="btn sm" href="{{ url_for('contracts.templates') }}">Edit contracts</a></div>

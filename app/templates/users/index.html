@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Users</h1>
+  {% if current_user.is_admin %}<div class="actions"><a class="btn primary" href="{{ url_for('companies.user_new', company=company_id) }}">+ Add a user</a></div>{% endif %}
+</div>
+
+<nav class="boardtabs">
+  <a href="{{ url_for('companies.users', show='all' if show_inactive else None, q=q or None) }}" class="{{ 'on' if not company_id }}">Everyone ({{ total }})</a>
+  {% for co in companies %}<a href="{{ url_for('companies.users', company=co.id, show='all' if show_inactive else None, q=q or None) }}" class="{{ 'on' if company_id == co.id }}" style="--c: {{ co.color_primary or '#174666' }}"><span class="dot" style="background:{{ co.color_primary or '#174666' }}"></span>{{ co.name }} ({{ counts[co.id] }})</a>{% endfor %}
+</nav>
+
+<form class="userfilter" method="get">
+  {% if company_id %}<input type="hidden" name="company" value="{{ company_id }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, email or phone…">
+  <label class="check small"><input type="checkbox" name="show" value="all" {{ 'checked' if show_inactive }} onchange="this.form.submit()"> Show inactive</label>
+</form>
+
+<div class="card flush">
+  <table class="list userlist">
+    <tr><th></th><th>Name</th><th class="hide-sm">Companies</th><th class="hide-sm">Role</th><th>Contact</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr>
+    {% for u in rows %}
+    <tr {% if current_user.is_admin %}class="click" data-href="{{ url_for('companies.user_edit', uid=u.id) }}"{% endif %}>
+      <td style="width:44px"><span class="avatar" style="background:{{ u.color or '#174666' }}">{{ u.initials }}</span></td>
+      <td><b>{{ u.name }}</b>{% if not u.active %} <span class="badge void">inactive</span>{% endif %}{% if u.id == current_user.id %} <span class="small muted">(you)</span>{% endif %}
+        <div class="small muted show-sm">{{ u.companies|map(attribute='name')|join(', ') or 'No company' }} · {{ 'Admin' if u.is_admin else ('Canvasser' if u.is_canvasser else 'Staff') }}</div></td>
+      <td class="hide-sm">{% for c in u.companies %}<span class="badge bb" style="--c: {{ c.color_primary or '#174666' }}">{{ c.name }}</span> {% else %}<span class="badge partial">None</span>{% endfor %}</td>
+      <td class="hide-sm">{{ 'Admin' if u.is_admin else ('Canvasser' if u.is_canvasser else 'Staff') }}{% if u.is_sales %}<div class="small muted">Sales{% if u.commission_rate %} · {{ u.commission_rate|qty }}% of {{ 'profit' if u.commission_basis == 'profit' else 'contract' }}{% endif %}</div>{% endif %}</td>
+      <td class="small">{% if u.phone %}<a href="tel:{{ u.phone|phone_link }}">{{ u.phone }}</a><br>{% endif %}<a href="mailto:{{ u.email }}" class="muted">{{ u.email }}</a></td>
+      {% if current_user.is_admin %}<td class="right"><a class="btn sm" href="{{ url_for('companies.user_edit', uid=u.id) }}">Edit</a></td>{% endif %}
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="empty">No users match.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% if not current_user.is_admin %}<p class="small muted">Only admins can add or change users.</p>{% endif %}
+{% endblock %}
