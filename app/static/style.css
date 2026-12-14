@@ -1,4 +1,5 @@
 :root {
+[hidden] { display: none !important; }
   --navy: #174666; --navy-dark: #0f3049; --red: #D41A0A; --light: #EAF0F5;
   --gray: #666; --line: #d9e1e8; --bg: #f4f6f8; --ok: #1f7a3a; --warn: #b86e00;
   --radius: 10px; --shadow: 0 1px 3px rgba(15, 48, 73, .08), 0 1px 2px rgba(15, 48, 73, .06);
@@ -441,3 +442,19 @@ form.saved input, form.saved select { border-color: var(--ok); }
 .tcol .tleads { font-size: 10.5px; color: var(--gray); }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi .kv { font-size: 20px; } .trend { padding: 10px 4px; height: 200px; } .tcol .tleads { display: none; } }
+
+/* bottom sheet for call outcome / text templates */
+.sheet { position: fixed; inset: 0; background: rgba(8, 18, 28, .45); z-index: 90; display: flex; align-items: flex-end; justify-content: center; }
+.sheet[hidden] { display: none; }
+.sheet-box { background: #fff; width: 100%; max-width: 520px; border-radius: 16px 16px 0 0; padding: 18px 16px calc(14px + env(safe-area-inset-bottom));
+  max-height: 85vh; overflow-y: auto; box-shadow: 0 -6px 24px rgba(0,0,0,.15); }
+@media (min-width: 700px) { .sheet { align-items: center; } .sheet-box { border-radius: 14px; } }
+.sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.sheet-grid button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 14px 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.sheet-grid button.on { border-color: var(--navy); background: var(--light); }
+.sheet-foot { display: flex; justify-content: space-between; margin-top: 12px; }
+.tpl-list { display: grid; gap: 6px; }
+.tpl { text-align: left; border: 1px solid var(--line); background: #f8fafb; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; cursor: pointer; line-height: 1.35; }
+.tpl:hover { border-color: var(--navy); }
+
+.feed .k.call { background: #2E8B57; } .feed .k.text { background: #1CA3DE; } .feed .k.email { background: #D98E04; } .feed .k.visit { background: #8E5BB5; }

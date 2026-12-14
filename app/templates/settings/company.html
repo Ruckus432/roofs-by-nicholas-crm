@@ -60,6 +60,8 @@
     <h2>Invoices</h2>
     <div class="field" style="max-width:240px"><label>Payment due (days after invoice)</label><input type="number" name="invoice_due_days" value="{{ co.invoice_due_days or 0 }}" min="0"></div>
     <div class="field"><label>How to pay</label><textarea name="payment_instructions" rows="5">{{ co.payment_instructions or '' }}</textarea><div class="hint">Shown on every invoice and in the invoice email.</div></div>
+    <div class="field"><label>Text message templates</label><textarea name="text_templates" rows="7" placeholder="Leave blank to use the built-in ones">{{ co.text_templates or '' }}</textarea>
+      <div class="hint">One per line. These show when you tap <b>Text</b> on a job. You can use {first_name}, {my_name}, {company}, {address} and {my_phone}.</div></div>
     <div class="field"><label>Closing line</label><input type="text" name="invoice_footer" value="{{ co.invoice_footer or '' }}"></div>
   </div>
 

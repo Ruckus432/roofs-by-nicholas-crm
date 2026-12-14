@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Email {{ job.customer.display_name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<h1 style="margin-bottom:14px">Email {{ job.customer.display_name }}</h1>
+{% if not configured %}<div class="flash info">Email isn't set up for {{ job.company.name }} yet.
+  {% if current_user.is_admin %}<a href="{{ url_for('settings.company', cid=job.company.id) }}#email">Set it up in Settings</a>.{% endif %}
+  {% if job.customer.email %}Or <a href="mailto:{{ job.customer.email }}">use your email app</a>.{% endif %}</div>{% endif %}
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form method="post" class="card" style="max-width:760px">{{ csrf_field() }}
+  <div class="field"><label>To</label><input type="text" name="to" value="{{ form.to }}" required></div>
+  <div class="field"><label>CC</label><input type="text" name="cc" value="{{ form.cc }}" placeholder="{{ job.adjuster_email or '' }}"></div>
+  <div class="field"><label>Subject</label><input type="text" name="subject" value="{{ form.subject }}" required></div>
+  <div class="field"><label>Message</label><textarea name="body" rows="12" autofocus>{{ form.body }}</textarea></div>
+  <div style="display:flex;gap:8px"><button class="btn red" {{ 'disabled' if not configured }}>Send</button><a class="btn link" href="{{ url_for('jobs.show', jid=job.id) }}">Cancel</a></div>
+  <p class="small muted" style="margin:10px 0 0">Sent from {{ job.company.ms_account or job.company.email }} and saved on the job's activity.</p>
+</form>
+{% endblock %}

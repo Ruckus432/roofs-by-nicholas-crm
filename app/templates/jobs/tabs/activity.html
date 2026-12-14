@@ -1,12 +1,18 @@
+{% set f = request.args.get('f') %}
+{% set kinds = {'calls': ['call'], 'texts': ['text'], 'emails': ['email'], 'notes': ['note']} %}
 <div class="card" style="max-width:860px">
-  <h2>Activity &amp; notes</h2>
+  <div class="cardhead"><h2>Activity &amp; contact log</h2></div>
   <form method="post" action="{{ url_for('jobs.note', jid=job.id) }}" style="display:flex;gap:8px;margin-bottom:10px">{{ csrf_field() }}
     <input type="text" name="text" placeholder="Add a note (called homeowner, adjuster coming Tuesday…)" required>
     <button class="btn primary">Add</button>
   </form>
+  <div class="filters" style="margin-bottom:6px"><div class="seg">
+    {% for k, l in [(None, 'All'), ('calls', 'Calls'), ('texts', 'Texts'), ('emails', 'Emails'), ('notes', 'Notes')] %}
+    <a href="{{ url_for('jobs.show', jid=job.id, tab='activity', f=k) }}" class="{{ 'on' if f == k }}">{{ l }}{% if k %} {{ job.events|selectattr('kind', 'in', kinds[k])|list|length }}{% endif %}</a>{% endfor %}
+  </div></div>
   <ul class="feed">
-    {% for e in job.events %}
+    {% for e in job.events if not f or e.kind in kinds.get(f, []) %}
     <li><span class="k {{ e.kind }}"></span>{{ e.text }}<div class="when">{{ e.created_at|ago }}{% if e.user %} · {{ e.user.name }}{% endif %}</div></li>
-    {% endfor %}
+    {% else %}<li class="muted">Nothing here yet.</li>{% endfor %}
   </ul>
 </div>

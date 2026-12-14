@@ -109,7 +109,7 @@
         {% set j = e.job %}
         {% set created = e.kind == 'note' and e.text == 'Job created' %}
         {% set good = ('signed' in (e.text or '')) or ('to Approved' in (e.text or '')) or e.kind == 'payment' %}
-        {% set label = 'New lead' if created else {'note': 'Comment by', 'stage': 'Milestone changed', 'email': 'Email sent', 'estimate': 'Estimate',
+        {% set label = 'New lead' if created else {'note': 'Comment by', 'stage': 'Milestone changed', 'email': 'Email sent', 'call': 'Call', 'text': 'Text', 'visit': 'Visit', 'estimate': 'Estimate',
              'invoice': 'Invoice', 'payment': 'Payment received', 'file': 'Files added', 'task': 'Task', 'appointment': 'Scheduled',
              'order': 'Order', 'cost': 'Job cost', 'insurance': 'Insurance', 'commission': 'Commission'}.get(e.kind, 'Update') %}
         <div class="aitem {{ 'good' if good }}">

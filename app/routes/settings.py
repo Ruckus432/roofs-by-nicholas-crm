@@ -9,7 +9,7 @@ bp = Blueprint("settings", __name__, url_prefix="/settings")
 
 COMPANY_FIELDS = ["name", "short_name", "trade", "tagline", "address", "office_phone", "cell_phone", "email",
                   "website", "prepared_by", "mascot_caption", "payment_instructions", "default_included",
-                  "default_clarifications", "default_exclusions", "default_terms", "invoice_footer",
+                  "default_clarifications", "default_exclusions", "default_terms", "invoice_footer", "text_templates",
                   "email_from_name", "smtp_host", "smtp_user"]
 COLOR_FIELDS = ["color_primary", "color_accent", "color_light", "color_gray"]
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"}

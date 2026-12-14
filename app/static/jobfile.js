@@ -91,3 +91,65 @@
     open(set.indexOf(a));
   });
 })();
+
+// ---------- calls & texts from your own phone, logged on the job
+(function () {
+  const sheet = document.getElementById('contactSheet');
+  if (!sheet) return;
+  const csrf = sheet.dataset.csrf;
+  let outcome = null;
+  const show = (pane) => {
+    sheet.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== pane; });
+    sheet.querySelector('[data-save]').hidden = pane !== 'call';
+    sheet.dataset.mode = pane;
+    sheet.hidden = false;
+  };
+  const hide = () => { sheet.hidden = true; outcome = null; sheet.querySelectorAll('[data-outcome]').forEach((b) => b.classList.remove('on')); };
+  const log = (data) => {
+    const fd = new FormData();
+    Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+    fd.append('_csrf', csrf);
+    return fetch(sheet.dataset.logUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch' } });
+  };
+  sheet.querySelector('[data-close]').onclick = hide;
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) hide(); });
+  sheet.querySelectorAll('[data-outcome]').forEach((b) => b.addEventListener('click', () => {
+    outcome = b.dataset.outcome;
+    sheet.querySelectorAll('[data-outcome]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  sheet.querySelector('[data-save]').onclick = async () => {
+    await log({ kind: 'call', outcome: outcome || '', notes: sheet.querySelector('[data-notes]').value });
+    hide();
+    location.reload();
+  };
+
+  document.querySelectorAll('[data-contact="call"]').forEach((a) => a.addEventListener('click', () => {
+    // the phone app opens; this sheet is waiting when they come back
+    sheet.querySelector('[data-notes]').value = '';
+    setTimeout(() => show('call'), 300);
+  }));
+
+  const sendText = async (phone, body) => {
+    await log({ kind: 'text', outcome: 'sent', body });
+    const sep = /iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?';
+    window.location.href = `sms:${phone}${body ? sep + 'body=' + encodeURIComponent(body) : ''}`;
+    hide();
+    setTimeout(() => location.reload(), 1500);
+  };
+  document.querySelectorAll('[data-contact="text"]').forEach((a) => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const phone = a.dataset.phone;
+    show('text');
+    const list = sheet.querySelector('[data-tpls]');
+    const r = await fetch(sheet.dataset.templatesUrl);
+    const { templates } = await r.json();
+    list.innerHTML = '';
+    templates.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tpl'; b.textContent = t;
+      b.onclick = () => sendText(phone, t);
+      list.appendChild(b);
+    });
+    sheet.querySelector('[data-blank]').onclick = () => sendText(phone, '');
+  }));
+})();

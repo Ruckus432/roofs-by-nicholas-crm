@@ -45,6 +45,7 @@ class Company(db.Model):
     default_exclusions = db.Column(db.Text)
     default_terms = db.Column(db.Text)
     invoice_footer = db.Column(db.Text)
+    text_templates = db.Column(db.Text)  # one per line; {first_name} {my_name} {company} {address} {my_phone}
 
     # Outgoing email (optional per company; falls back to SMTP_* env vars)
     smtp_host = db.Column(db.String(120))
@@ -66,6 +67,32 @@ class Company(db.Model):
     @property
     def label(self):
         return self.short_name or self.name
+
+
+DEFAULT_TEXT_TEMPLATES = """Hi {first_name}, this is {my_name} with {company}. I'm on my way to {address} now.
+Hi {first_name}, this is {my_name} with {company}. Just a reminder about your roof inspection tomorrow. Reply YES to confirm.
+Hi {first_name}, I just emailed your estimate from {company}. Let me know if you have any questions!
+Hi {first_name}, this is {my_name} with {company}. Following up on your estimate. Any questions I can answer?
+Hi {first_name}, your crew is scheduled to start soon. We'll text you the morning of. Thank you for choosing {company}!
+Hi {first_name}, thank you for choosing {company}! If you were happy with your new roof, a quick Google review would mean a lot to us."""
+
+
+def text_templates_for(job, user):
+    co = job.company
+    c = job.customer
+    raw = (co.text_templates or DEFAULT_TEXT_TEMPLATES).splitlines()
+    values = {"first_name": c.first_name or c.bill_to_name or "there", "my_name": (user.name.split()[0] if user else ""),
+              "company": co.name, "address": job.street or "your home",
+              "my_phone": (user.phone if user and user.phone else co.cell_phone or co.office_phone or "")}
+    out = []
+    for line in raw:
+        line = line.strip()
+        if not line:
+            continue
+        for k, v in values.items():
+            line = line.replace("{" + k + "}", v)
+        out.append(line)
+    return out
 
 
 # ---------------------------------------------------------------- users

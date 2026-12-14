@@ -497,3 +497,34 @@ def test_owner_dashboard_periods(app, client):
     page = client.get("/owner?period=year").get_data(as_text=True)
     assert "Owner Dashboard" in page and "Close rate" in page and "Jan" in page
     assert owner.change(150, 100) == 50.0 and owner.change(0, 0) is None
+
+
+def test_call_text_email_logging(app, client, monkeypatch):
+    make_job(client)
+    page = client.get("/jobs/1").get_data(as_text=True)
+    assert 'data-contact="call"' in page and 'data-contact="text"' in page and "/jobs/1/message" in page
+    r = post(client, "/jobs/1/contact", dict(kind="call", outcome="voicemail", notes="call back after 5"),
+             headers={"X-Requested-With": "fetch"})
+    assert r.json["ok"]
+    tpls = client.get("/jobs/1/texts").json["templates"]
+    assert any("Jane" in t for t in tpls) and all("{" not in t for t in tpls)
+    post(client, "/jobs/1/contact", dict(kind="text", outcome="sent", body=tpls[0]), headers={"X-Requested-With": "fetch"})
+    with app.app_context():
+        kinds = [e.kind for e in db.session.get(Job, 1).events]
+        texts = [e.text for e in db.session.get(Job, 1).events]
+    assert "call" in kinds and "text" in kinds
+    assert any("left voicemail. call back after 5" in t for t in texts)
+    act = client.get("/jobs/1?tab=activity&f=calls").get_data(as_text=True)
+    assert "left voicemail" in act and "Texted" not in act
+    # in-app email goes through the company mailbox and is logged
+    sent = {}
+    from app import mailer
+    monkeypatch.setattr(mailer, "send", lambda co, to, subject, body, cc=None, attachments=(): sent.update(to=to, subject=subject))
+    monkeypatch.setattr(mailer, "is_configured", lambda co: True)
+    assert client.get("/jobs/1/message").status_code == 200
+    r = post(client, "/jobs/1/message", dict(to="jane@example.com", subject="Your roof", body="Hi"))
+    assert r.status_code == 302 and sent["to"] == "jane@example.com"
+    assert "Emailed Jane" in client.get("/jobs/1?tab=activity&f=emails").get_data(as_text=True)
+    # custom templates per company
+    post(client, "/settings/company/1", dict(name="Roofs by Nicholas", text_templates="Hey {first_name}, it's {my_name}"))
+    assert client.get("/jobs/1/texts").json["templates"] == ["Hey Jane, it's Greg"]
