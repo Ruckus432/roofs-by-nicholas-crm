@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ inv.number }}{% endblock %}
+{% block content %}
+{% set job = inv.job %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<div class="pagehead">
+  <div><h1>Invoice {{ inv.number }} <span class="badge {{ inv.display_status }}">{{ inv.display_status }}</span></h1>
+    <div class="money-big">{{ inv.balance_cents|money }} <span class="small muted" style="font-weight:400">due of {{ inv.total_cents|money }}</span></div>
+    <div class="small muted">Issued {{ inv.issue_date|d }}{% if inv.due_date %} · due {{ inv.due_date|d }}{% endif %}{% if inv.sent_at %} · emailed {{ inv.sent_at|ago }}{% endif %}</div></div>
+  <div class="actions">
+    {% if inv.status != 'void' %}<a class="btn" href="{{ url_for('invoices.edit', iid=inv.id) }}">Edit</a>{% endif %}
+    <a class="btn" href="{{ url_for('invoices.pdf', iid=inv.id, download=1) }}">Download PDF</a>
+    {% if inv.status != 'void' %}<a class="btn red" href="{{ url_for('invoices.email', iid=inv.id) }}">Email to customer</a>{% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <div class="preview-wrap"><iframe srcdoc="{{ preview }}" title="Invoice preview"></iframe></div>
+  <div>
+    {% if inv.status != 'void' %}
+    <div class="card" id="payments">
+      <h2>Payments</h2>
+      {% if inv.payments %}
+      <ul class="feed" style="margin-bottom:10px">
+        {% for p in inv.payments %}
+        <li style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>{{ p.amount_cents|money }}</b> · {{ dict(methods).get(p.method, p.method) }}{% if p.reference %} #{{ p.reference }}{% endif %}
+          <div class="when">{{ p.paid_on|d }}{% if p.note %} · {{ p.note }}{% endif %}</div></div>
+          <form method="post" action="{{ url_for('invoices.delete_payment', pid=p.id) }}" data-confirm="Remove this payment?">{{ csrf_field() }}<button class="btn link small" title="Remove">Remove</button></form></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if inv.balance_cents > 0 %}
+      <form method="post" action="{{ url_for('invoices.add_payment', iid=inv.id) }}">{{ csrf_field() }}
+        <h3 style="margin-top:4px">Record a payment</h3>
+        <div class="grid g2">
+          <div class="field"><label>Amount</label><input type="text" name="amount" value="{{ '%.2f'|format(inv.balance_cents / 100) }}" inputmode="decimal" required></div>
+          <div class="field"><label>Date</label><input type="date" name="paid_on" value="{{ today }}"></div>
+          <div class="field"><label>Method</label><select name="method">{% for k, v in methods %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Check # / reference</label><input type="text" name="reference"></div>
+        </div>
+        <div class="field"><label>Note</label><input type="text" name="note" placeholder="Optional"></div>
+        <button class="btn primary">Record payment</button>
+      </form>
+      {% else %}<div class="flash ok" style="margin:0">Paid in full.</div>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2>More</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% if inv.status == 'draft' %}<form class="inline" method="post" action="{{ url_for('invoices.mark_sent', iid=inv.id) }}">{{ csrf_field() }}<button class="btn sm">Mark as sent</button></form>{% endif %}
+        {% if inv.status != 'void' and not inv.payments %}<form class="inline" method="post" action="{{ url_for('invoices.void', iid=inv.id) }}" data-confirm="Void invoice {{ inv.number }}?">{{ csrf_field() }}<button class="btn sm">Void</button></form>{% endif %}
+        {% if not inv.payments %}<form class="inline" method="post" action="{{ url_for('invoices.delete', iid=inv.id) }}" data-confirm="Delete invoice {{ inv.number }}?">{{ csrf_field() }}<button class="btn sm danger">Delete</button></form>{% endif %}
+      </div>
+      {% if inv.estimate %}<p class="small muted" style="margin-bottom:0">Created from <a href="{{ url_for('estimates.show', eid=inv.estimate.id) }}">estimate {{ inv.estimate.number }}</a>.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

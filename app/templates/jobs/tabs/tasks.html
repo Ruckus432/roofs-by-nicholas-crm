@@ -1,0 +1,19 @@
+<div class="split">
+  <div class="card">
+    <h2>Tasks</h2>
+    {% include "jobs/_task_add.html" with context %}
+    <div style="height:10px"></div>
+    {% include "jobs/_task_list.html" with context %}
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Appointments</h2><a class="btn sm primary" href="{{ url_for('schedule.appt_new', job_id=job.id, back=request.full_path) }}">+ Schedule</a></div>
+    {% if job.appointments %}
+    <ul class="feed">
+      {% for a in job.appointments|reverse %}
+      <li><span class="k" style="background:{{ a.color }}"></span><a href="{{ url_for('schedule.appt_edit', aid=a.id, back=request.full_path) }}"><b>{{ a.kind_label }}</b></a>{% if a.title %} · {{ a.title }}{% endif %}
+        <div class="when">{{ a.start.date()|daylabel }} {{ a.start.year }}{% if not a.all_day %} at {{ a.start|time12 }}{% endif %}{% if a.assigned_to %} · {{ a.assigned_to.name }}{% endif %}{% if a.crew %} · {{ a.crew.name }}{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted small">Nothing scheduled for this job.</p>{% endif %}
+  </div>
+</div>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ label }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('dashboard.home') }}">Dashboard</a> / Action items</div>
+<div class="pagehead" style="align-items:center">
+  <span class="ti big" style="--c: {{ color }}">{% if icon_name|length == 1 %}<b>{{ icon_name }}</b>{% else %}{{ icon(icon_name) }}{% endif %}</span>
+  <h1 style="margin:0">{{ label }}{% if board_label %} · {{ board_label }}{% endif %} <span class="muted" style="font-weight:400">({{ rows|length }})</span></h1>
+</div>
+<div class="card flush">
+  <table class="list">
+    {% for title, sub, url, right in rows %}
+    <tr class="click" data-href="{{ url }}"><td><b>{{ title }}</b><div class="small muted">{{ sub }}</div></td><td class="right nowrap">{{ right or '' }}</td></tr>
+    {% else %}<tr><td class="empty">Nothing here right now. 👍</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

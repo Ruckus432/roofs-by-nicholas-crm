@@ -1,0 +1,112 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>{{ doc.label }}</title>
+<style>
+  @page {
+    size: letter; margin: 0.55in 0.6in 0.75in 0.6in;
+    @bottom-left { content: "{{ footer_line|css_str }}"; font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+      font-size: 7.5pt; color: {{ co.color_gray }}; border-top: 1.5pt solid {{ co.color_accent }}; vertical-align: top; padding-top: 4pt; width: 80%; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+      font-size: 7.5pt; color: {{ co.color_gray }}; border-top: 1.5pt solid {{ co.color_accent }}; vertical-align: top; padding-top: 4pt;
+      text-align: right; width: 20%; }
+  }
+  * { box-sizing: border-box; }
+  html { background: #fff; }
+  body { font-family: Arial, "Liberation Sans", Helvetica, sans-serif; font-size: 9.5pt; color: #222; margin: 0; line-height: 1.38; }
+  .screen-pad { }
+  @media screen {
+    body { padding: 0.5in 0.6in; width: 8.5in; margin: 0 auto; }
+  }
+  /* shrink the on-screen preview to fit phones (doesn't affect the PDF) */
+  @media screen and (max-width: 780px) { body { zoom: .85; } }
+  @media screen and (max-width: 680px) { body { zoom: .7; } }
+  @media screen and (max-width: 560px) { body { zoom: .55; } }
+  @media screen and (max-width: 440px) { body { zoom: .44; } }
+
+  .navy { color: {{ co.color_primary }}; } .red { color: {{ co.color_accent }}; }
+  /* header */
+  .hdr { width: 100%; border-collapse: collapse; }
+  .hdr td { vertical-align: top; padding: 0; }
+  .hdr .date { font-size: 9.5pt; color: #222; margin-bottom: 8pt; }
+  .wordmark-img { max-height: 62pt; max-width: 300pt; display: block; }
+  .wordmark-text { font-family: "Brush Script MT", "URW Chancery L", "Z003", cursive; font-style: italic; font-size: 30pt; font-weight: bold;
+    color: {{ co.color_primary }}; line-height: 1; margin: 0; }
+  .swoosh { display: block; margin: 1pt 0 2pt; }
+  .tagline { color: {{ co.color_accent }}; font-style: italic; font-weight: bold; font-size: 10.5pt; margin: 2pt 0 4pt; }
+  .contact { color: {{ co.color_gray }}; font-size: 8.5pt; line-height: 1.45; }
+  .mascot-cell { text-align: right; width: 170pt; }
+  .mascot-img { max-height: 92pt; max-width: 165pt; }
+  .mascot-text { display: inline-block; border: 2pt solid {{ co.color_accent }}; color: {{ co.color_accent }}; font-weight: bold; padding: 8pt 12pt;
+    border-radius: 6pt; font-size: 11pt; text-align: center; }
+  .prepared { font-size: 8.5pt; color: {{ co.color_gray }}; margin-top: 4pt; }
+  .prepared b { color: #222; }
+  .rule { height: 4pt; background: {{ co.color_primary }}; margin: 10pt 0 14pt; }
+
+  /* sections */
+  h2.sec { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .06em; color: {{ co.color_primary }}; margin: 15pt 0 6pt;
+    padding-bottom: 3pt; border-bottom: 1.5pt solid {{ co.color_accent }}; page-break-after: avoid; break-after: avoid; }
+  p { margin: 0 0 5pt; }
+  ul.b { margin: 0; padding: 0; list-style: none; }
+  ul.b li { position: relative; padding-left: 13pt; margin-bottom: 3pt; }
+  ul.b li::before { content: "■"; color: {{ co.color_accent }}; position: absolute; left: 0; top: 0.5pt; font-size: 7pt; }
+  .pre { white-space: pre-wrap; }
+
+  table.t { width: 100%; border-collapse: collapse; margin: 2pt 0 4pt; }
+  table.t thead tr, table.t tr.hrow { background: {{ co.color_primary }}; }
+  table.t th { background: {{ co.color_primary }}; color: #fff; border: 0; text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em;
+    padding: 5pt 7pt; font-weight: bold; }
+  table.t td { padding: 5pt 7pt; border-bottom: 0.75pt solid #d7dee5; vertical-align: top; }
+  table.t td.lbl { background: {{ co.color_light }}; font-weight: bold; color: {{ co.color_primary }}; width: 30%; }
+  table.t .num { text-align: right; white-space: nowrap; }
+  table.t tr.secrow td { color: {{ co.color_accent }}; font-weight: bold; text-transform: uppercase; font-size: 8.5pt; letter-spacing: .04em;
+    padding-top: 8pt; border-bottom: 1pt solid {{ co.color_accent }}; background: #fff; }
+  table.t tr.subrow td { color: {{ co.color_accent }}; font-weight: bold; border-bottom: 0; padding-bottom: 8pt; }
+  table.t tr.totalbar { background: {{ co.color_primary }}; }
+  table.t tr.totalbar td { background: {{ co.color_primary }}; color: #fff; font-weight: bold; font-size: 11pt; padding: 7pt; border: 0; }
+  table.t tr.minor td { border-bottom: 0; padding-top: 3pt; padding-bottom: 3pt; }
+  table.t tr { page-break-inside: avoid; break-inside: avoid; }
+  table.t tbody.grp { page-break-inside: avoid; break-inside: avoid; }
+  table.t thead { display: table-header-group; }
+
+  .two { width: 100%; border-collapse: collapse; }
+  .two > tbody > tr > td { width: 50%; vertical-align: top; padding: 0; }
+  .two > tbody > tr > td:first-child { padding-right: 10pt; }
+  .two > tbody > tr > td:last-child { padding-left: 10pt; }
+
+  .sign { margin-top: 10pt; }
+  .sign { break-inside: avoid; page-break-inside: avoid; }
+  .sign .srow { break-inside: avoid; page-break-inside: avoid; padding-top: 20pt; }
+  .sign .scell { display: inline-block; vertical-align: bottom; margin-right: 3%; }
+  .sign .scell:last-child { margin-right: 0; }
+  .sign .line { border-bottom: 0.75pt solid #222; height: 1pt; }
+  .sign .sigtxt { font-size: 10.5pt; padding: 0 2pt 1pt; }
+  .sign .cap { font-size: 8pt; color: {{ co.color_gray }}; padding-top: 2pt; }
+  .keep { page-break-inside: avoid; break-inside: avoid; }
+
+  {% block style %}{% endblock %}
+</style></head>
+<body>
+
+<table class="hdr"><tr>
+  <td>
+    <div class="date">{{ doc.issue_date|long_date }}</div>
+    {% if wordmark %}<img class="wordmark-img" src="{{ wordmark }}" alt="{{ co.name }}">
+    {% else %}<div class="wordmark-text">{{ co.name }}</div>
+      <svg class="swoosh" width="210" height="9" viewBox="0 0 210 9"><path d="M2 7 Q 105 -2 208 5" stroke="{{ co.color_accent }}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>{% endif %}
+    {% if co.tagline %}<div class="tagline">{{ co.tagline }}</div>{% endif %}
+    <div class="contact">
+      {% if co.address %}{{ co.address }}<br>{% endif %}
+      {{ [co.office_phone and 'Office ' ~ co.office_phone, co.cell_phone and 'Cell ' ~ co.cell_phone]|select|join(' · ') }}{% if co.office_phone or co.cell_phone %}<br>{% endif %}
+      {{ [co.email, co.website]|select|join(' · ') }}
+    </div>
+  </td>
+  <td class="mascot-cell">
+    {% if mascot %}<img class="mascot-img" src="{{ mascot }}" alt="">{% elif co.mascot_caption %}<span class="mascot-text">{{ co.mascot_caption }}</span>{% endif %}
+    {% if co.prepared_by %}<div class="prepared">Prepared by: <b>{{ co.prepared_by }}</b></div>{% endif %}
+    {% block hdr_right %}{% endblock %}
+  </td>
+</tr></table>
+<div class="rule"></div>
+
+{% block body %}{% endblock %}
+</body></html>

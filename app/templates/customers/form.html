@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit customer' if c.id else 'New customer' }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('customers.index') }}">Customers</a>{% if c.id %} / <a href="{{ url_for('customers.show', cid=c.id) }}">{{ c.display_name }}</a>{% endif %}</div>
+<h1 style="margin-bottom:14px">{{ 'Edit customer' if c.id else 'New customer' }}</h1>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form method="post" style="max-width:820px">{{ csrf_field() }}
+  <div class="card">
+    <div class="grid g2">
+      <div class="field"><label>First name</label><input type="text" name="first_name" value="{{ c.first_name or '' }}" autocomplete="off"></div>
+      <div class="field"><label>Last name</label><input type="text" name="last_name" value="{{ c.last_name or '' }}" autocomplete="off"></div>
+    </div>
+    <div class="field"><label>Business name <span class="muted">(optional, for commercial customers)</span></label><input type="text" name="business_name" value="{{ c.business_name or '' }}"></div>
+    <div class="grid g3">
+      <div class="field"><label>Mobile phone</label><input type="tel" name="phone" value="{{ c.phone or '' }}"></div>
+      <div class="field"><label>Other phone</label><input type="tel" name="alt_phone" value="{{ c.alt_phone or '' }}"></div>
+      <div class="field"><label>Email</label><input type="email" name="email" value="{{ c.email or '' }}"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="field"><label>Street address</label><input type="text" name="street" value="{{ c.street or '' }}"></div>
+    <div class="grid g3">
+      <div class="field"><label>City</label><input type="text" name="city" value="{{ c.city or '' }}"></div>
+      <div class="field"><label>State</label><input type="text" name="state" value="{{ c.state or 'TX' }}"></div>
+      <div class="field"><label>ZIP</label><input type="text" name="zip" value="{{ c.zip or '' }}" inputmode="numeric"></div>
+    </div>
+    <div class="field"><label>How they found you</label>
+      <input type="text" name="source" value="{{ c.source or '' }}" list="sources" placeholder="Referral, Google, door knock, yard sign…">
+      <datalist id="sources"><option>Referral</option><option>Google</option><option>Facebook</option><option>Door knock</option><option>Yard sign</option><option>Repeat customer</option><option>Insurance agent</option></datalist>
+    </div>
+    <div class="field"><label>Notes</label><textarea name="notes">{{ c.notes or '' }}</textarea></div>
+  </div>
+  <div class="formbar">
+    <button class="btn primary">Save customer</button>
+    {% if not c.id %}<button class="btn" name="then" value="job">Save &amp; create job</button>{% endif %}
+    <a class="btn link" href="{{ url_for('customers.show', cid=c.id) if c.id else url_for('customers.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

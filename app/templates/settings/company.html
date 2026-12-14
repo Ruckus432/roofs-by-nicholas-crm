@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ co.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('settings.index') }}">Settings</a></div>
+<h1 style="margin-bottom:14px">{{ co.name }}</h1>
+<form method="post" enctype="multipart/form-data" style="max-width:860px">{{ csrf_field() }}
+  <div class="card">
+    <h2>Company info</h2>
+    <p class="small muted" style="margin-top:-4px">Shown in the header and footer of every estimate and invoice.</p>
+    <div class="grid g3">
+      <div class="field"><label>Company name</label><input type="text" name="name" value="{{ co.name or '' }}" required></div>
+      <div class="field"><label>Short name</label><input type="text" name="short_name" value="{{ co.short_name or '' }}"><div class="hint">Used on job cards and filters</div></div>
+      <div class="field"><label>Trade</label><input type="text" name="trade" value="{{ co.trade or '' }}" list="trades"><datalist id="trades"><option>Roofing</option><option>Fencing</option></datalist><div class="hint">“Roofing” turns on the Roof Areas section</div></div>
+    </div>
+    <div class="field"><label>Tagline</label><input type="text" name="tagline" value="{{ co.tagline or '' }}"></div>
+    <div class="field"><label>Address</label><input type="text" name="address" value="{{ co.address or '' }}"></div>
+    <div class="grid g2">
+      <div class="field"><label>Office phone</label><input type="tel" name="office_phone" value="{{ co.office_phone or '' }}"></div>
+      <div class="field"><label>Cell phone</label><input type="tel" name="cell_phone" value="{{ co.cell_phone or '' }}"></div>
+      <div class="field"><label>Email</label><input type="email" name="email" value="{{ co.email or '' }}"></div>
+      <div class="field"><label>Website</label><input type="text" name="website" value="{{ co.website or '' }}"></div>
+      <div class="field"><label>Prepared by</label><input type="text" name="prepared_by" value="{{ co.prepared_by or '' }}"></div>
+      <div class="field"><label>Logo caption (shown if no mascot logo is uploaded)</label><input type="text" name="mascot_caption" value="{{ co.mascot_caption or '' }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Logos &amp; colors</h2>
+    <div class="grid g2">
+      <div class="field"><label>Wordmark (left side of header)</label>
+        {% if co.wordmark %}<div style="margin:6px 0"><img src="{{ url_for('settings.company_image', cid=co.id, which='wordmark') }}" style="max-height:60px;max-width:100%"></div>
+        <label class="check small"><input type="checkbox" name="remove_wordmark" value="1"> Remove</label>{% endif %}
+        <input type="file" name="wordmark" accept="image/*"><div class="hint">PNG with a transparent background works best. Without one, the company name is drawn in script.</div></div>
+      <div class="field"><label>Mascot logo (right side of header)</label>
+        {% if co.mascot %}<div style="margin:6px 0"><img src="{{ url_for('settings.company_image', cid=co.id, which='mascot') }}" style="max-height:80px;max-width:100%"></div>
+        <label class="check small"><input type="checkbox" name="remove_mascot" value="1"> Remove</label>{% endif %}
+        <input type="file" name="mascot" accept="image/*"></div>
+    </div>
+    <div class="grid g4">
+      <div class="field"><label>Main (navy)</label><input type="color" name="color_primary" value="{{ co.color_primary }}"></div>
+      <div class="field"><label>Accent (red)</label><input type="color" name="color_accent" value="{{ co.color_accent }}"></div>
+      <div class="field"><label>Light fill</label><input type="color" name="color_light" value="{{ co.color_light }}"></div>
+      <div class="field"><label>Gray text</label><input type="color" name="color_gray" value="{{ co.color_gray }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Estimate defaults</h2>
+    <p class="small muted" style="margin-top:-4px">Copied into every new estimate for this company. One item per line. You can still edit them on each estimate.</p>
+    <div class="grid g2">
+      <div class="field"><label>Included</label><textarea name="default_included" rows="7">{{ co.default_included or '' }}</textarea></div>
+      <div class="field"><label>Clarifications</label><textarea name="default_clarifications" rows="7">{{ co.default_clarifications or '' }}</textarea></div>
+      <div class="field"><label>Exclusions</label><textarea name="default_exclusions" rows="7">{{ co.default_exclusions or '' }}</textarea></div>
+      <div class="field"><label>Terms</label><textarea name="default_terms" rows="7">{{ co.default_terms or '' }}</textarea></div>
+    </div>
+    <div class="field" style="max-width:240px"><label>Default sales tax rate (%)</label><input type="text" name="default_tax_rate" value="{{ co.default_tax_rate|qty if co.default_tax_rate else '0' }}" inputmode="decimal"><div class="hint">Check with your accountant on what's taxable in Texas.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Invoices</h2>
+    <div class="field" style="max-width:240px"><label>Payment due (days after invoice)</label><input type="number" name="invoice_due_days" value="{{ co.invoice_due_days or 0 }}" min="0"></div>
+    <div class="field"><label>How to pay</label><textarea name="payment_instructions" rows="5">{{ co.payment_instructions or '' }}</textarea><div class="hint">Shown on every invoice and in the invoice email.</div></div>
+    <div class="field"><label>Closing line</label><input type="text" name="invoice_footer" value="{{ co.invoice_footer or '' }}"></div>
+  </div>
+
+  <div class="card" id="email">
+    <h2>Email {% if configured %}<span class="badge paid">ready</span>{% else %}<span class="badge partial">not set up</span>{% endif %}</h2>
+    <div class="field"><label>Where is {{ co.email or 'this company' }}'s email hosted?</label>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <label class="check"><input type="radio" name="email_provider" value="m365" {{ 'checked' if co.email_provider == 'm365' }} data-prov> Microsoft 365 / Outlook</label>
+        <label class="check"><input type="radio" name="email_provider" value="smtp" {{ 'checked' if co.email_provider != 'm365' }} data-prov> Gmail or other (SMTP)</label>
+      </div>
+    </div>
+
+    <div data-show="m365" {{ 'hidden' if co.email_provider != 'm365' }}>
+      <p class="small muted">Emails go out from your Microsoft 365 mailbox and show up in its Sent Items. This needs a one-time app registration in Microsoft; the README has step-by-step instructions (about 5 minutes).</p>
+      <div class="field" style="max-width:460px"><label>Application (client) ID</label>
+        <input type="text" name="ms_client_id" value="{{ co.ms_client_id or '' }}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+        <div class="hint">From Microsoft Entra admin center → App registrations → your app → Overview. Save after pasting it.</div></div>
+      {% if co.ms_account %}
+        <div class="flash ok" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0">Connected as <b>{{ co.ms_account }}</b>
+          <button class="btn sm" formaction="{{ url_for('settings.m365_disconnect', cid=co.id) }}" formnovalidate style="margin-left:auto">Disconnect</button></div>
+      {% elif co.ms_client_id %}
+        <button class="btn red" formaction="{{ url_for('settings.m365_connect', cid=co.id) }}" formnovalidate>Connect Microsoft 365</button>
+        <span class="small muted">You'll sign in with {{ co.email or 'the company mailbox' }}.</span>
+      {% else %}
+        <p class="small muted" style="margin:0">Paste the client ID and save. Then a <b>Connect Microsoft 365</b> button appears here.</p>
+      {% endif %}
+    </div>
+
+    <div data-show="smtp" {{ 'hidden' if co.email_provider == 'm365' }}>
+      <p class="small muted">For Gmail or Google Workspace, use <b>smtp.gmail.com</b>, port <b>587</b>, your full email address, and a Google <b>app password</b> (not your normal password).</p>
+      <div class="grid g2">
+        <div class="field"><label>Mail server (SMTP host)</label><input type="text" name="smtp_host" value="{{ co.smtp_host or '' }}" placeholder="smtp.gmail.com"></div>
+        <div class="field"><label>Port</label><input type="number" name="smtp_port" value="{{ co.smtp_port or '' }}" placeholder="587"></div>
+        <div class="field"><label>Username</label><input type="text" name="smtp_user" value="{{ co.smtp_user or '' }}" autocomplete="off" placeholder="{{ co.email or '' }}"></div>
+        <div class="field"><label>Password / app password</label><input type="password" name="smtp_password" autocomplete="new-password" placeholder="{{ '•••••••• (saved, leave blank to keep)' if co.smtp_password else '' }}">
+          {% if co.smtp_password %}<label class="check small" style="margin-top:4px"><input type="checkbox" name="clear_smtp_password" value="1"> Clear saved password</label>{% endif %}</div>
+      </div>
+      <label class="check"><input type="checkbox" name="smtp_use_ssl" value="1" {{ 'checked' if co.smtp_use_ssl }}> Use SSL (port 465)</label>
+      <label class="check" style="margin-top:6px"><input type="checkbox" name="email_bcc_self" value="1" {{ 'checked' if co.email_bcc_self }}> Send me a copy of every email</label>
+    </div>
+
+    <div class="field" style="margin-top:14px;max-width:460px"><label>From name</label><input type="text" name="email_from_name" value="{{ co.email_from_name or '' }}">
+      <div class="hint">Used for Gmail/SMTP. Microsoft 365 uses the mailbox's own display name.</div></div>
+  </div>
+
+  <div class="formbar"><button class="btn primary">Save {{ co.short_name or co.name }}</button><a class="btn link" href="{{ url_for('settings.index') }}">Back</a></div>
+</form>
+
+<div class="card" style="max-width:860px">
+  <h2>Send a test email</h2>
+  <form method="post" action="{{ url_for('settings.test_email', cid=co.id) }}" style="display:flex;gap:8px">{{ csrf_field() }}
+    <input type="email" name="to" value="{{ current_user.email }}"><button class="btn">Send test</button></form>
+  <p class="small muted">Save your settings first.</p>
+</div>
+
+{% if not co.jobs %}
+<form method="post" action="{{ url_for('settings.company_delete', cid=co.id) }}" data-confirm="Delete {{ co.name }}?">{{ csrf_field() }}<button class="btn sm danger">Delete this company</button></form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('[data-prov]').forEach((r) => r.addEventListener('change', () => {
+  const v = document.querySelector('[data-prov]:checked').value;
+  document.querySelectorAll('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== v; });
+}));
+</script>{% endblock %}

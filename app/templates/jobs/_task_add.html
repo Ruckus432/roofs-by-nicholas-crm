@@ -1,0 +1,7 @@
+<form method="post" action="{{ url_for('schedule.task_new') }}" class="taskadd">{{ csrf_field() }}
+  <input type="hidden" name="job_id" value="{{ job.id }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+  <input type="text" name="title" placeholder="Add a task (order materials, call adjuster…)" required>
+  <input type="date" name="due_date" title="Due date">
+  <select name="assigned_to_id" title="Who"><option value="">Anyone</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == current_user.id }}>{{ u.name.split(' ')[0] }}</option>{% endfor %}</select>
+  <button class="btn primary">Add</button>
+</form>

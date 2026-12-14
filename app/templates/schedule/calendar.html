@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+{% include "schedule/_calnav.html" %}
+<div class="filters" style="justify-content:space-between">
+  <a class="btn sm" href="{{ url_for('schedule.calendar', month=prev_m.strftime('%Y-%m'), user=who) }}">‹ {{ prev_m.strftime('%b') }}</a>
+  <h2 style="margin:0">{{ first.strftime('%B') }} {{ first.year }}</h2>
+  <a class="btn sm" href="{{ url_for('schedule.calendar', month=next_m.strftime('%Y-%m'), user=who) }}">{{ next_m.strftime('%b') }} ›</a>
+</div>
+<table class="cal">
+  <tr>{% for d in ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] %}<th>{{ d }}</th>{% endfor %}</tr>
+  {% for week in weeks %}
+  <tr>
+    {% for day in week %}
+    <td class="{{ 'other' if day.month != first.month }} {{ 'today' if day == today }}">
+      <div class="dn"><b>{{ day.day }}</b><a href="{{ url_for('schedule.appt_new', date=day.isoformat(), back=request.full_path) }}" title="Add">+</a></div>
+      {% for a in by_day.get(day, []) %}
+      <a class="ev" style="--c: {{ a.color }}" href="{{ url_for('schedule.appt_edit', aid=a.id, back=request.full_path) }}" title="{{ a.display_title }}">{% if not a.all_day %}{{ a.start|time12 }} {% endif %}{{ a.job.customer.last_name or a.job.customer.display_name if a.job else a.display_title }}</a>
+      {% endfor %}
+      {% for t in tasks_by_day.get(day, []) %}
+      <a class="ev task" href="{{ url_for('schedule.task_edit', tid=t.id, back=request.full_path) }}" title="{{ t.title }}">☐ {{ t.title }}</a>
+      {% endfor %}
+    </td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+</table>
+<div class="small muted" style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap">
+  {% for k, l, c in [('inspection','Inspection','#3A7CA5'),('adjuster','Adjuster','#8E5BB5'),('estimate','Estimate review','#D98E04'),('delivery','Delivery','#6B7C93'),('install','Install','#174666'),('final','Final walkthrough','#2E8B57')] %}
+  <span><span class="dot" style="background:{{ c }}"></span>{{ l }}</span>{% endfor %}
+  <span>☐ task due</span>
+</div>
+{% endblock %}

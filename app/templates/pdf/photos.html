@@ -1,0 +1,21 @@
+{% extends "pdf/base.html" %}
+{% block style %}
+  .ph { page-break-inside: avoid; break-inside: avoid; margin: 0 0 12pt; text-align: center; }
+  .ph img { max-width: 100%; max-height: 3.55in; border: 0.75pt solid #d7dee5; }
+  .ph .cap { font-size: 8.5pt; color: {{ co.color_gray }}; margin-top: 3pt; }
+  .ph .cap b { color: {{ co.color_primary }}; }
+{% endblock %}
+{% block body %}
+<h2 class="sec" style="margin-top:0">Photo Report{% if album %} – {{ album }}{% endif %}</h2>
+<table class="t">
+  <tr><td class="lbl">Customer</td><td>{{ customer.bill_to_name }}</td></tr>
+  <tr><td class="lbl">Property</td><td>{{ job.street }}{% if job.city_line %}, {{ job.city_line }}{% endif %}</td></tr>
+  {% if job.is_insurance and job.claim_number %}<tr><td class="lbl">Claim</td><td>{{ [job.insurance_carrier, 'Claim #' ~ job.claim_number]|select|join(' · ') }}{% if job.date_of_loss %} · Date of loss {{ job.date_of_loss|long_date }}{% endif %}</td></tr>{% endif %}
+  <tr><td class="lbl">Photos</td><td>{{ items|length }}</td></tr>
+</table>
+<div style="height:8pt"></div>
+{% for p, src in items %}
+<div class="ph"><img src="{{ src }}">
+  <div class="cap"><b>{{ loop.index }}. {{ p.category }}</b>{% if p.caption %} — {{ p.caption }}{% endif %} · {{ p.created_at|d }}</div></div>
+{% endfor %}
+{% endblock %}

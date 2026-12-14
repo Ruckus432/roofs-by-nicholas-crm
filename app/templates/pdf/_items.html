@@ -1,0 +1,17 @@
+{# itemized table grouped by section; expects doc #}
+<table class="t">
+  <thead><tr><th>Description</th><th class="num" style="width:12%">Qty</th><th style="width:9%">Unit</th><th class="num" style="width:15%">Unit price</th><th class="num" style="width:16%">Amount</th></tr></thead>
+  {% set multi = doc.sections|length > 1 or (doc.sections and doc.sections[0][0] != 'General') %}
+  {% for name, items, sub in doc.sections %}
+  <tbody class="grp">
+    {% if multi %}<tr class="secrow"><td colspan="5">{{ name }}</td></tr>{% endif %}
+    {% for it in items %}
+    <tr><td class="pre">{{ it.description }}</td><td class="num">{{ it.quantity|qty }}</td><td>{{ it.unit or '' }}</td>
+      <td class="num">{{ it.unit_price_cents|money }}</td><td class="num">{{ it.total_cents|money }}</td></tr>
+    {% endfor %}
+    {% if multi %}<tr class="subrow"><td colspan="4" class="num">{{ name }} subtotal</td><td class="num">{{ sub|money }}</td></tr>{% endif %}
+  </tbody>
+  {% else %}
+  <tbody><tr><td colspan="5" style="color:#888">No line items.</td></tr></tbody>
+  {% endfor %}
+</table>

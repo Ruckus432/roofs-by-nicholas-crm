@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<form class="card" action="{{ url_for('dashboard.search') }}"><input type="search" name="q" value="{{ q }}" placeholder="Name, phone, email, address or claim #" autofocus></form>
+{% if q %}
+<div class="card flush">
+  <div style="padding:14px 16px 4px"><h2>Customers ({{ customers|length }})</h2></div>
+  <table class="list">
+    {% for c in customers %}
+    <tr class="click" data-href="{{ url_for('customers.show', cid=c.id) }}"><td><b>{{ c.display_name }}</b><div class="small muted">{{ c.address_line }}</div></td><td class="hide-sm">{{ c.phone or '' }}</td></tr>
+    {% else %}<tr><td class="empty">No customers match.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card flush">
+  <div style="padding:14px 16px 4px"><h2>Jobs ({{ jobs|length }})</h2></div>
+  <table class="list">
+    {% for j in jobs %}
+    <tr class="click" data-href="{{ url_for('jobs.show', jid=j.id) }}"><td><b>{{ j.title }}</b><div class="small muted">{{ j.customer.display_name }} · {{ j.address_line }}</div></td><td><span class="dot" style="background:{{ j.stage.color if j.stage }}"></span>{{ j.stage.name if j.stage }}</td></tr>
+    {% else %}<tr><td class="empty">No jobs match.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

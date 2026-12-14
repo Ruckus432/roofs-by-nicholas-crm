@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Connect Microsoft 365{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('settings.company', cid=co.id) }}#email">{{ co.name }}</a></div>
+<div class="card" style="max-width:560px;margin:20px auto;text-align:center">
+  <h1 style="margin-bottom:6px">Connect Microsoft 365</h1>
+  <p class="muted">Sign in with <b>{{ co.email or 'the company mailbox' }}</b>, the address estimates and invoices should come from.</p>
+  <ol style="text-align:left;line-height:1.8;max-width:420px;margin:14px auto">
+    <li>Open <a href="{{ code.verification_uri or 'https://microsoft.com/devicelogin' }}" target="_blank" rel="noopener"><b>{{ (code.verification_uri or 'https://microsoft.com/devicelogin').replace('https://', '') }}</b></a> (opens a new tab). This works from your phone too.</li>
+    <li>Enter this code:</li>
+  </ol>
+  <div id="code" style="font:700 34px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--navy-dark);margin:6px 0 4px;user-select:all">{{ code.user_code }}</div>
+  <button type="button" class="btn sm" id="copy">Copy code</button>
+  <ol start="3" style="text-align:left;line-height:1.8;max-width:420px;margin:14px auto">
+    <li>Sign in and click <b>Accept</b> when Microsoft asks to let Roofs by Nicholas CRM send mail as you.</li>
+  </ol>
+  <div id="status" class="flash info" style="margin-top:12px">Waiting for you to finish signing in…</div>
+  <form method="post" action="{{ url_for('settings.m365_disconnect', cid=co.id) }}">{{ csrf_field() }}<button class="btn link">Cancel</button></form>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('copy').addEventListener('click', () => {
+  navigator.clipboard && navigator.clipboard.writeText('{{ code.user_code }}');
+  document.getElementById('copy').textContent = 'Copied';
+});
+const statusEl = document.getElementById('status');
+async function poll() {
+  try {
+    const r = await fetch('{{ url_for('settings.m365_status', cid=co.id) }}', { cache: 'no-store' });
+    const j = await r.json();
+    if (j.state === 'connected') { location.href = '{{ url_for('settings.company', cid=co.id) }}#email'; return; }
+    if (j.state === 'error') { statusEl.className = 'flash error'; statusEl.innerHTML = j.message + ' <a href="{{ url_for('settings.company', cid=co.id) }}#email">Back to settings</a>'; return; }
+    if (j.state === 'none') { location.href = '{{ url_for('settings.company', cid=co.id) }}#email'; return; }
+  } catch (e) { /* keep trying */ }
+  setTimeout(poll, 3000);
+}
+setTimeout(poll, 3000);
+</script>{% endblock %}

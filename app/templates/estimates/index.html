@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Estimates{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Estimates</h1></div>
+<div class="filters"><div class="seg">
+  <a href="{{ url_for('estimates.index') }}" class="{{ 'on' if not status }}">All</a>
+  {% for s in ['draft', 'sent', 'accepted', 'declined'] %}<a href="{{ url_for('estimates.index', status=s) }}" class="{{ 'on' if status == s }}">{{ s|title }}</a>{% endfor %}
+</div></div>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Estimate</th><th class="hide-sm">Customer</th><th class="hide-sm">Date</th><th class="right">Total</th></tr>
+    {% for e in estimates %}
+    <tr class="click" data-href="{{ url_for('estimates.show', eid=e.id) }}">
+      <td><b>{{ e.number }}</b> <span class="badge {{ e.status }}">{{ e.status }}</span><div class="small muted">{{ e.title or e.job.title }} · {{ e.job.company.label }}</div></td>
+      <td class="hide-sm">{{ e.job.customer.display_name }}</td>
+      <td class="hide-sm nowrap">{{ e.issue_date|d }}</td>
+      <td class="right"><b>{{ e.total_cents|money }}</b></td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="empty">No estimates. Open a job and tap “+ Estimate”.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

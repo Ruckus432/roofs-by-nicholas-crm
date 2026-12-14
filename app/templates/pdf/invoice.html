@@ -1,0 +1,54 @@
+{% extends "pdf/base.html" %}
+{% block style %}
+  .invbox { width: 100%; border-collapse: collapse; margin-bottom: 4pt; }
+  .invbox td { vertical-align: top; padding: 0; }
+  .big-title { font-size: 20pt; font-weight: bold; color: {{ co.color_primary }}; letter-spacing: .08em; margin: 0 0 4pt; }
+  .stamp { display: inline-block; border: 2.5pt solid #1f7a3a; color: #1f7a3a; font-weight: bold; font-size: 15pt; padding: 3pt 12pt;
+    transform: rotate(-6deg); letter-spacing: .1em; margin-top: 6pt; }
+{% endblock %}
+{% block body %}
+<table class="invbox"><tr>
+  <td style="width:55%">
+    <div class="big-title">INVOICE</div>
+    <table class="t" style="width:92%">
+      <tr><td class="lbl" style="width:42%">Invoice #</td><td>{{ doc.number }}</td></tr>
+      <tr><td class="lbl">Invoice date</td><td>{{ doc.issue_date|long_date }}</td></tr>
+      {% if doc.due_date %}<tr><td class="lbl">Due date</td><td>{{ doc.due_date|long_date }}</td></tr>{% endif %}
+      {% if doc.estimate %}<tr><td class="lbl">Estimate #</td><td>{{ doc.estimate.number }}</td></tr>{% endif %}
+    </table>
+  </td>
+  <td>
+    <h2 class="sec" style="margin-top:4pt">Bill To</h2>
+    <div><b>{{ customer.bill_to_name }}</b></div>
+    {% if customer.street %}<div>{{ customer.street }}</div><div>{{ customer.city_line }}</div>{% endif %}
+    {% if customer.phone or customer.email %}<div style="color:{{ co.color_gray }}">{{ [customer.phone, customer.email]|select|join(' · ') }}</div>{% endif %}
+    {% if job.street and job.street != customer.street %}<div style="margin-top:4pt"><b class="navy">Job site:</b> {{ job.street }}, {{ job.city_line }}</div>{% endif %}
+    {% if job.is_insurance and job.claim_number %}<div><b class="navy">Claim #:</b> {{ job.claim_number }}{% if job.insurance_carrier %} ({{ job.insurance_carrier }}){% endif %}</div>{% endif %}
+  </td>
+</tr></table>
+
+<h2 class="sec">{{ doc.title or job.title }}</h2>
+{% include "pdf/_items.html" %}
+
+<table class="two keep" style="margin-top:8pt"><tr>
+  <td>
+    {% if doc.notes %}<p class="pre">{{ doc.notes }}</p>{% endif %}
+    {% if doc.display_status == 'paid' %}<div class="stamp">PAID</div>{% endif %}
+  </td>
+  <td>
+    <table class="t">
+      <tr class="minor"><td style="text-align:right">Subtotal</td><td class="num" style="width:40%">{{ doc.subtotal_cents|money }}</td></tr>
+      {% if doc.tax_cents %}<tr class="minor"><td style="text-align:right">Sales tax ({{ doc.tax_rate|qty }}%)</td><td class="num">{{ doc.tax_cents|money }}</td></tr>{% endif %}
+      {% if doc.discount_cents %}<tr class="minor"><td style="text-align:right">Discount</td><td class="num">-{{ doc.discount_cents|money }}</td></tr>{% endif %}
+      <tr class="minor"><td style="text-align:right"><b>Total</b></td><td class="num"><b>{{ doc.total_cents|money }}</b></td></tr>
+      {% for p in doc.payments %}<tr class="minor"><td style="text-align:right;color:{{ co.color_gray }}">Payment {{ p.paid_on|numdate }}{% if p.reference %} (#{{ p.reference }}){% endif %}</td><td class="num">-{{ p.amount_cents|money }}</td></tr>{% endfor %}
+      <tr class="totalbar"><td>BALANCE DUE</td><td class="num">{{ doc.balance_cents|money }}</td></tr>
+    </table>
+  </td>
+</tr></table>
+
+{% if doc.payment_instructions and doc.balance_cents > 0 %}
+<div class="keep"><h2 class="sec">How to Pay</h2><ul class="b">{% for ln in doc.payment_instructions|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if co.invoice_footer %}<p style="margin-top:14pt;text-align:center;color:{{ co.color_primary }};font-weight:bold">{{ co.invoice_footer }}</p>{% endif %}
+{% endblock %}

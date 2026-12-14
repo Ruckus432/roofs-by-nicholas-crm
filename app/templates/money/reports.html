@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Reports</h1></div>
+<div class="filters"><div class="seg">
+  <a href="{{ url_for('money.reports') }}" class="{{ 'on' if not company_id }}">Both companies</a>
+  {% for co in all_companies() %}<a href="{{ url_for('money.reports', company=co.id) }}" class="{{ 'on' if company_id == co.id }}">{{ co.label }}</a>{% endfor %}
+</div></div>
+
+<div class="card flush">
+  <div style="padding:14px 16px 4px"><h2>Sales &amp; collections, last 12 months</h2><div class="small muted" style="margin:-6px 0 8px"><span class="dot" style="background:var(--navy)"></span>Sold (accepted estimates) <span class="dot" style="background:var(--red);margin-left:10px"></span>Collected</div></div>
+  <table class="list bars">
+    <tr><th>Month</th><th class="right">Jobs</th><th class="right">Sold</th><th class="right hide-sm">Collected</th><th style="width:38%" class="hide-sm"></th></tr>
+    {% for m in sales %}
+    <tr><td class="nowrap">{{ m.month.strftime('%b') }} {{ m.month.year }}</td><td class="right">{{ m.count or '' }}</td><td class="right">{{ m.amount|money if m.amount else '—' }}</td><td class="right hide-sm">{{ m.collected|money if m.collected else '—' }}</td>
+      <td class="hide-sm"><div class="bar" style="width:{{ (m.amount / sales_max * 100)|round(1) }}%"></div><div class="bar red" style="width:{{ (m.collected / sales_max * 100)|round(1) }}%;margin-top:2px;height:6px"></div></td></tr>
+    {% endfor %}
+    <tr><td><b>Total</b></td><td class="right"><b>{{ sales|sum(attribute='count') }}</b></td><td class="right"><b>{{ sales|sum(attribute='amount')|money }}</b></td><td class="right hide-sm"><b>{{ sales|sum(attribute='collected')|money }}</b></td><td class="hide-sm"></td></tr>
+  </table>
+</div>
+
+<div class="grid g2">
+  {% for title, rows in [('By lead source', by_source), ('By salesperson', by_rep)] %}
+  <div class="card flush">
+    <div style="padding:14px 16px 4px"><h2>{{ title }}</h2></div>
+    <table class="list">
+      <tr><th></th><th class="right">Leads</th><th class="right">Sold</th><th class="right">Close %</th><th class="right">Sales</th></tr>
+      {% for name, g in rows %}
+      <tr><td>{{ name }}</td><td class="right">{{ g.leads }}</td><td class="right">{{ g.sold }}</td><td class="right">{{ ((g.sold / g.leads * 100)|round|int ~ '%') if g.leads else '—' }}</td><td class="right">{{ g.amount|money }}</td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No jobs yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid g2">
+  <div class="card flush">
+    <div style="padding:14px 16px 4px"><h2>Money owed to you</h2></div>
+    <table class="list">
+      {% for k, v in aging.items() %}<tr><td style="{{ 'color:var(--red);font-weight:600' if k in ('61–90 days','90+ days') and v.amount }}">{{ k }}{% if k != 'Current' %} late{% endif %}</td><td class="right">{{ v.count or '' }}</td><td class="right">{{ v.amount|money }}</td></tr>{% endfor %}
+      <tr><td><b>Total</b></td><td></td><td class="right"><b>{{ aging.values()|sum(attribute='amount')|money }}</b></td></tr>
+    </table>
+  </div>
+  <div class="card flush">
+    <div style="padding:14px 16px 4px"><h2>Pipeline</h2></div>
+    <table class="list bars">
+      {% for s, n, v in pipeline %}<tr><td class="nowrap"><span class="dot" style="background:{{ s.color }}"></span>{{ s.name }}</td><td class="right">{{ n }}</td><td class="right nowrap">{{ v|money if v else '' }}</td><td style="width:30%"><div class="bar" style="width:{{ (v / pipe_max * 100)|round(1) }}%;background:{{ s.color }}"></div></td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card flush">
+  <div style="padding:14px 16px 4px"><h2>Job profitability</h2><div class="small muted" style="margin:-6px 0 8px">Invoiced or paid jobs. Profit is only as good as the costs recorded on each job.</div></div>
+  <table class="list">
+    <tr><th>Job</th><th class="right">Contract</th><th class="right hide-sm">Costs</th><th class="right">Profit</th><th class="right">Margin</th></tr>
+    {% for j in finished %}
+    <tr class="click" data-href="{{ url_for('jobs.show', jid=j.id, tab='money') }}"><td><b>{{ j.customer.display_name }}</b><div class="small muted">{{ j.title }}{% if not j.costs %} · <span style="color:var(--warn)">no costs recorded</span>{% endif %}</div></td>
+      <td class="right">{{ j.revenue_cents|money }}</td><td class="right hide-sm">{{ j.cost_cents|money }}</td><td class="right">{{ j.profit_cents|money }}</td>
+      <td class="right">{{ ('%.0f'|format(j.margin_pct) ~ '%') if j.margin_pct is not none else '—' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No invoiced jobs yet.</td></tr>{% endfor %}
+    {% if finished %}<tr><td><b>Total</b></td><td class="right"><b>{{ fin_rev|money }}</b></td><td class="right hide-sm"><b>{{ fin_cost|money }}</b></td><td class="right"><b>{{ (fin_rev - fin_cost)|money }}</b></td><td class="right"><b>{{ ('%.0f'|format((fin_rev - fin_cost) / fin_rev * 100) ~ '%') if fin_rev else '—' }}</b></td></tr>{% endif %}
+  </table>
+</div>
+{% endblock %}

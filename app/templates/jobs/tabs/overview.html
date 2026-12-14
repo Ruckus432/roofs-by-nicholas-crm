@@ -1,0 +1,79 @@
+{% set c = job.customer %}
+<div class="split">
+  <div>
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="stat"><div class="l">Contract</div><div class="n">{{ job.revenue_cents|money }}</div></div>
+      <div class="stat"><div class="l">Collected</div><div class="n">{{ job.collected_cents|money }}</div></div>
+      <div class="stat {{ 'alert' if job.balance_cents > 0 }}"><div class="l">Balance due</div><div class="n">{{ job.balance_cents|money }}</div></div>
+      <div class="stat"><div class="l">Gross profit</div><div class="n">{{ job.profit_cents|money }}</div>{% if job.margin_pct is not none %}<div class="small muted">{{ '%.0f'|format(job.margin_pct) }}% margin</div>{% endif %}</div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h2>Coming up</h2><a class="btn sm" href="{{ url_for('schedule.appt_new', job_id=job.id, back=request.full_path) }}">+ Schedule</a></div>
+      {% set upcoming = job.upcoming_appointments %}
+      {% if upcoming %}
+      <ul class="feed">
+        {% for a in upcoming[:5] %}
+        <li><span class="k" style="background:{{ a.color }}"></span><a href="{{ url_for('schedule.appt_edit', aid=a.id, back=request.full_path) }}"><b>{{ a.kind_label }}</b></a>
+          {% if a.assigned_to %} · {{ a.assigned_to.name }}{% endif %}{% if a.crew %} · {{ a.crew.name }}{% endif %}
+          <div class="when">{{ a.start.date()|daylabel }}{% if not a.all_day %} at {{ a.start|time12 }}{% endif %}</div></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted small" style="margin:0">Nothing scheduled.</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h2>Open tasks</h2><a class="btn sm" href="{{ url_for('jobs.show', jid=job.id, tab='tasks') }}">All tasks</a></div>
+      {% include "jobs/_task_list.html" with context %}
+      {% include "jobs/_task_add.html" with context %}
+    </div>
+
+    {% if job.photos %}
+    <div class="card">
+      <div class="cardhead"><h2>Recent photos</h2><a class="btn sm" href="{{ url_for('jobs.show', jid=job.id, tab='photos') }}">All {{ job.photos|length }}</a></div>
+      <div class="thumbs small-thumbs">
+        {% for p in job.photos[:8] %}<a href="{{ url_for('files.view', fid=p.id) }}" data-lightbox="recent" data-caption="{{ p.category }}{% if p.caption %} – {{ p.caption }}{% endif %}"><img src="{{ url_for('files.thumb', fid=p.id) }}" loading="lazy" alt=""></a>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="cardhead"><h2>Details</h2><a class="btn sm" href="{{ url_for('jobs.edit', jid=job.id) }}">Edit</a></div>
+      <dl class="kv">
+        {% if c.phone %}<dt>Phone</dt><dd><a href="tel:{{ c.phone|phone_link }}">{{ c.phone }}</a></dd>{% endif %}
+        {% if c.email %}<dt>Email</dt><dd><a href="mailto:{{ c.email }}">{{ c.email }}</a></dd>{% endif %}
+        <dt>Job site</dt><dd>{{ job.street }}<br>{{ job.city_line }}</dd>
+        <dt>Salesperson</dt><dd>{{ job.salesperson.name if job.salesperson else '—' }}</dd>
+        <dt>Lead source</dt><dd>{{ job.lead_source or c.source or '—' }}</dd>
+        {% if job.scheduled_date %}<dt>Install</dt><dd>{{ job.scheduled_date|d }}</dd>{% endif %}
+        {% if job.completed_date %}<dt>Completed</dt><dd>{{ job.completed_date|d }}</dd>{% endif %}
+        <dt>Created</dt><dd>{{ job.created_at|d }}</dd>
+      </dl>
+      {% if job.description %}<h3>Notes</h3><div style="white-space:pre-wrap">{{ job.description }}</div>{% endif %}
+    </div>
+
+    {% if job.is_insurance %}
+    <div class="card">
+      <div class="cardhead"><h2>Claim</h2><a class="btn sm" href="{{ url_for('jobs.show', jid=job.id, tab='insurance') }}">Open</a></div>
+      <dl class="kv">
+        <dt>Carrier</dt><dd>{{ job.insurance_carrier or '—' }}</dd>
+        <dt>Claim #</dt><dd>{{ job.claim_number or '—' }}</dd>
+        <dt>Adjuster</dt><dd>{{ job.adjuster_name or '—' }}{% if job.adjuster_phone %}<br><a href="tel:{{ job.adjuster_phone|phone_link }}">{{ job.adjuster_phone }}</a>{% endif %}</dd>
+        {% if job.rcv_cents %}<dt>Claim total</dt><dd>{{ job.claim_total_cents|money }}</dd>{% endif %}
+        {% if job.carrier_owes_cents is not none %}<dt>Carrier owes</dt><dd><b>{{ job.carrier_owes_cents|money }}</b></dd>{% endif %}
+      </dl>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="cardhead"><h2>Latest activity</h2><a class="btn sm" href="{{ url_for('jobs.show', jid=job.id, tab='activity') }}">All</a></div>
+      <form method="post" action="{{ url_for('jobs.note', jid=job.id) }}" style="display:flex;gap:8px;margin-bottom:8px">{{ csrf_field() }}
+        <input type="text" name="text" placeholder="Add a note…" required><button class="btn primary">Add</button></form>
+      <ul class="feed">
+        {% for e in job.events[:6] %}<li><span class="k {{ e.kind }}"></span>{{ e.text }}<div class="when">{{ e.created_at|ago }}{% if e.user %} · {{ e.user.name }}{% endif %}</div></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>

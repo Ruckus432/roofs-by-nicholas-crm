@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Tasks</h1></div>
+<div class="filters"><div class="seg">
+  {% for k, l in [('mine', 'My tasks'), ('open', 'Everyone'), ('done', 'Done')] %}<a href="{{ url_for('schedule.tasks', show=k) }}" class="{{ 'on' if show == k }}">{{ l }}</a>{% endfor %}
+</div></div>
+<div class="card">
+  <form method="post" action="{{ url_for('schedule.task_new') }}" class="taskadd">{{ csrf_field() }}
+    <input type="hidden" name="back" value="{{ request.full_path }}">
+    <input type="text" name="title" placeholder="Add a task that isn't tied to a job…" required>
+    <input type="date" name="due_date">
+    <select name="assigned_to_id"><option value="">Anyone</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == current_user.id }}>{{ u.name.split(' ')[0] }}</option>{% endfor %}</select>
+    <button class="btn primary">Add</button>
+  </form>
+</div>
+{% for name, items in groups %}
+<h3 style="{{ 'color:var(--red)' if name == 'Overdue' }}">{{ name }} ({{ items|length }})</h3>
+<div class="card" style="padding:4px 16px">
+  <ul class="tasklist">
+    {% for t in items %}
+    <li class="{{ 'done' if t.done }} {{ 'overdue' if t.is_overdue }}">
+      <form method="post" action="{{ url_for('schedule.task_toggle', tid=t.id) }}">{{ csrf_field() }}<input type="hidden" name="back" value="{{ request.full_path }}"><button class="tick">{% if t.done %}✓{% endif %}</button></form>
+      <div class="tt"><a href="{{ url_for('schedule.task_edit', tid=t.id, back=request.full_path) }}">{{ t.title }}</a>
+        <div class="when">{% if t.due_date %}{{ t.due_date|daylabel }}{% endif %}{% if t.assigned_to %} · {{ t.assigned_to.name }}{% endif %}
+          {% if t.job %} · <a href="{{ url_for('jobs.show', jid=t.job.id) }}">{{ t.job.customer.display_name }}</a>{% endif %}</div></div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}<div class="card empty">{{ 'Nothing completed yet.' if show == 'done' else 'All caught up.' }}</div>{% endfor %}
+{% endblock %}

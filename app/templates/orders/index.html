@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Orders</h1><div class="actions"><a class="btn" href="{{ url_for('orders.vendors') }}">Suppliers &amp; crews</a></div></div>
+<div class="filters"><div class="seg">
+  <a href="{{ url_for('orders.index') }}" class="{{ 'on' if not kind }}">All</a>
+  <a href="{{ url_for('orders.index', kind='material') }}" class="{{ 'on' if kind == 'material' }}">Material</a>
+  <a href="{{ url_for('orders.index', kind='work') }}" class="{{ 'on' if kind == 'work' }}">Work</a>
+</div><span class="small muted">Create orders from a job's Orders tab.</span></div>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Order</th><th class="hide-sm">Job</th><th class="hide-sm">Supplier / crew</th><th>Needed</th></tr>
+    {% for o in orders %}
+    <tr class="click" data-href="{{ url_for('orders.show', oid=o.id) }}">
+      <td><b>{{ o.number }}</b> <span class="badge {{ o.status }}">{{ o.status }}</span><div class="small muted">{{ o.kind_label }}<span class="show-sm"> · {{ o.job.customer.display_name }}</span></div></td>
+      <td class="hide-sm">{{ o.job.customer.display_name }}<div class="small muted">{{ o.job.street }}</div></td>
+      <td class="hide-sm">{{ o.vendor.name if o.vendor else '—' }}</td>
+      <td class="nowrap">{{ o.needed_date|d if o.needed_date else '—' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="empty">No orders yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit job' if job.id else 'New job' }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('customers.show', cid=customer.id) }}">{{ customer.display_name }}</a>{% if job.id %} / <a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.title }}</a>{% endif %}</div>
+<h1 style="margin-bottom:14px">{{ 'Edit job' if job.id else 'New job for ' ~ customer.display_name }}</h1>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form method="post" style="max-width:820px">{{ csrf_field() }}
+  <div class="card">
+    <div class="field"><label>Company</label>
+      <div class="seg" style="display:flex">
+        {% for co in all_companies() %}
+        <label class="check" style="padding:8px 14px;margin:0;border-right:1px solid var(--line)"><input type="radio" name="company_id" value="{{ co.id }}" {{ 'checked' if job.company_id == co.id or (not job.company_id and loop.first) }}> {{ co.name }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="field"><label>Job name</label><input type="text" name="title" value="{{ job.title or '' }}" placeholder="Roof replacement, Hail repair, 6' cedar privacy fence…" required list="jobtypes">
+      <datalist id="jobtypes"><option>Roof replacement</option><option>Roof repair</option><option>Hail damage – full replacement</option><option>Metal roof</option><option>Commercial flat roof</option><option>Wood privacy fence</option><option>Wrought iron fence</option><option>Fence repair</option><option>Gate install</option></datalist></div>
+    <div class="grid g2">
+      <div class="field"><label>Salesperson</label>
+        <select name="salesperson_id"><option value="">—</option>
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if job.salesperson_id == u.id }}>{{ u.name }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>Lead source</label>
+        <input type="text" name="lead_source" value="{{ job.lead_source or '' }}" list="sources" placeholder="Referral, Google, door knock…">
+        <datalist id="sources"><option>Referral</option><option>Google</option><option>Facebook</option><option>Door knock</option><option>Yard sign</option><option>Repeat customer</option><option>Insurance agent</option><option>Storm canvass</option></datalist></div>
+    </div>
+    <div class="field"><label>Description / notes</label><textarea name="description" placeholder="What the customer wants, roof type, measurements, gate locations…">{{ job.description or '' }}</textarea></div>
+  </div>
+
+  <div class="card">
+    <h2>Job site</h2>
+    <div class="field"><label>Street address</label><input type="text" name="job_street" value="{{ job.job_street or '' }}"></div>
+    <div class="grid g3">
+      <div class="field"><label>City</label><input type="text" name="job_city" value="{{ job.job_city or '' }}"></div>
+      <div class="field"><label>State</label><input type="text" name="job_state" value="{{ job.job_state or 'TX' }}"></div>
+      <div class="field"><label>ZIP</label><input type="text" name="job_zip" value="{{ job.job_zip or '' }}" inputmode="numeric"></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Scheduled date</label><input type="date" name="scheduled_date" value="{{ job.scheduled_date or '' }}"></div>
+      <div class="field"><label>Completed date</label><input type="date" name="completed_date" value="{{ job.completed_date or '' }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field"><label>Board</label>
+      <div class="seg" style="display:flex;flex-wrap:wrap">
+        {% for k, l, c in boards %}
+        <label class="check" style="padding:8px 14px;margin:0;border-right:1px solid var(--line)"><input type="radio" name="board" value="{{ k }}" data-board {{ 'checked' if (job.board or 'insurance') == k }}> <span class="dot" style="background:{{ c }};margin:0"></span>{{ l }}</label>
+        {% endfor %}
+      </div>
+      <div class="hint">Insurance: claim jobs. Retail: the homeowner pays. Inspection: inspection-only work with its own steps.</div>
+    </div>
+    <div id="insfields" style="margin-top:12px;{{ '' if (job.board or 'insurance') == 'insurance' else 'display:none' }}">
+      <div class="grid g2">
+        <div class="field"><label>Insurance carrier</label><input type="text" name="insurance_carrier" value="{{ job.insurance_carrier or '' }}" list="carriers">
+          <datalist id="carriers"><option>State Farm</option><option>Allstate</option><option>USAA</option><option>Farmers</option><option>Liberty Mutual</option><option>Travelers</option><option>Nationwide</option><option>Progressive</option></datalist></div>
+        <div class="field"><label>Claim #</label><input type="text" name="claim_number" value="{{ job.claim_number or '' }}"></div>
+        <div class="field"><label>Policy #</label><input type="text" name="policy_number" value="{{ job.policy_number or '' }}"></div>
+        <div class="field"><label>Date of loss</label><input type="date" name="date_of_loss" value="{{ job.date_of_loss or '' }}"></div>
+        <div class="field"><label>Adjuster name</label><input type="text" name="adjuster_name" value="{{ job.adjuster_name or '' }}"></div>
+        <div class="field"><label>Adjuster phone</label><input type="tel" name="adjuster_phone" value="{{ job.adjuster_phone or '' }}"></div>
+        <div class="field"><label>Adjuster email</label><input type="email" name="adjuster_email" value="{{ job.adjuster_email or '' }}"></div>
+        <div class="field"><label>Deductible</label><input type="text" name="deductible" value="{{ cents_to_input(job.deductible_cents) }}" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="formbar">
+    <button class="btn primary">{{ 'Save job' if job.id else 'Create job' }}</button>
+    <a class="btn link" href="{{ url_for('jobs.show', jid=job.id) if job.id else url_for('customers.show', cid=customer.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('[data-board]').forEach((r) => r.addEventListener('change', () => {
+  document.getElementById('insfields').style.display = document.querySelector('[data-board]:checked').value === 'insurance' ? '' : 'none';
+}));
+</script>{% endblock %}

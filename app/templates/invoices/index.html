@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Invoices</h1>{% if status in ('open', 'overdue') %}<div class="muted">{{ total|money }} outstanding</div>{% endif %}</div></div>
+<div class="filters"><div class="seg">
+  {% for s, l in [('open', 'Unpaid'), ('overdue', 'Overdue'), ('paid', 'Paid'), ('draft', 'Draft'), ('all', 'All'), ('void', 'Void')] %}
+  <a href="{{ url_for('invoices.index', status=s) }}" class="{{ 'on' if status == s }}">{{ l }}</a>{% endfor %}
+</div></div>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Invoice</th><th class="hide-sm">Customer</th><th class="hide-sm">Due</th><th class="right">Total</th><th class="right">Balance</th></tr>
+    {% for i in invoices %}
+    <tr class="click" data-href="{{ url_for('invoices.show', iid=i.id) }}">
+      <td><b>{{ i.number }}</b> <span class="badge {{ i.display_status }}">{{ i.display_status }}</span><div class="small muted">{{ i.title or i.job.title }} · {{ i.job.company.label }}</div></td>
+      <td class="hide-sm">{{ i.job.customer.display_name }}</td>
+      <td class="hide-sm nowrap">{{ i.due_date|d }}</td>
+      <td class="right">{{ i.total_cents|money }}</td>
+      <td class="right"><b>{{ i.balance_cents|money }}</b></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">No invoices here.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ est.number }}{% endblock %}
+{% block content %}
+{% set job = est.job %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<div class="pagehead"><div><h1>Estimate {{ est.number }}</h1><div class="muted">{{ job.company.name }} · <span class="badge {{ est.status }}">{{ est.status }}</span></div></div></div>
+<form method="post">{{ csrf_field() }}
+  <div class="card">
+    <div class="grid g2">
+      <div class="field"><label>Estimate title</label><input type="text" name="title" value="{{ est.title or '' }}"></div>
+      <div class="field"><label>Date</label><input type="date" name="issue_date" value="{{ est.issue_date or '' }}"></div>
+    </div>
+    <div class="field"><label>Project</label><textarea name="project_summary" placeholder="Short description of the project and property">{{ est.project_summary or '' }}</textarea></div>
+    <div class="field"><label>Scope of work</label><textarea name="scope_of_work" rows="5" placeholder="One item per line. Each line becomes a bullet.">{{ est.scope_of_work or '' }}</textarea>
+      <div class="hint">One item per line. Each line becomes a bullet on the PDF.</div></div>
+    {% if job.company.trade == 'Roofing' or est.roof_areas %}
+    <div class="field"><label>Roof areas</label><textarea name="roof_areas" placeholder="Area | Squares | Pitch | Notes&#10;Main house | 32 SQ | 6/12 | 2 layers&#10;Garage | 6 SQ | 4/12 |">{{ est.roof_areas or '' }}</textarea>
+      <div class="hint">One area per line, columns split with “|”. The first line is the table header. Leave blank to hide this section.</div></div>
+    {% endif %}
+  </div>
+
+  {% include "partials/items_editor.html" %}
+
+  <div class="card">
+    <div class="field"><label>Unit prices / alternates</label><textarea name="unit_prices" placeholder="Decking replacement (per 4x8 sheet) | $85.00&#10;Upgrade to impact-resistant shingles | add $2,400.00">{{ est.unit_prices or '' }}</textarea>
+      <div class="hint">One per line: description | price. These aren't added to the total.</div></div>
+    <div class="grid g2">
+      <div class="field"><label>Included</label><textarea name="included" rows="6">{{ est.included or '' }}</textarea></div>
+      <div class="field"><label>Clarifications</label><textarea name="clarifications" rows="6">{{ est.clarifications or '' }}</textarea></div>
+      <div class="field"><label>Exclusions</label><textarea name="exclusions" rows="6">{{ est.exclusions or '' }}</textarea></div>
+      <div class="field"><label>Terms</label><textarea name="terms" rows="6">{{ est.terms or '' }}</textarea></div>
+    </div>
+    <label class="check"><input type="checkbox" name="show_acceptance" value="1" {{ 'checked' if est.show_acceptance }}> Include the signature/acceptance block</label>
+    <div class="hint small muted" style="margin-top:6px">Defaults for these come from Settings → {{ job.company.name }}.</div>
+  </div>
+
+  <div class="formbar">
+    <button class="btn primary">Save &amp; preview</button>
+    <button class="btn" name="then" value="stay">Save</button>
+    <button class="btn red" name="then" value="email">Save &amp; email</button>
+    <a class="btn link" href="{{ url_for('estimates.show', eid=est.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

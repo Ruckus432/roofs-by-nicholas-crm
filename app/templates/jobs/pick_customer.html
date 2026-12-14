@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}New job{% endblock %}
+{% block content %}
+<h1>New job</h1>
+<p class="muted">Who is the job for?</p>
+<div class="actions" style="margin-bottom:14px"><a class="btn primary" href="{{ url_for('customers.new') }}">+ New customer</a></div>
+<input type="search" id="pick" placeholder="Find an existing customer…" style="max-width:420px;margin-bottom:12px">
+<div class="card flush">
+  <table class="list" id="picklist">
+    {% for c in customers %}
+    <tr class="click" data-href="{{ url_for('jobs.new', customer_id=c.id) }}" data-s="{{ (c.display_name ~ ' ' ~ (c.phone or '') ~ ' ' ~ (c.street or ''))|lower }}">
+      <td><b>{{ c.display_name }}</b><div class="small muted">{{ c.address_line }}</div></td><td class="hide-sm">{{ c.phone or '' }}</td></tr>
+    {% else %}<tr><td class="empty">No customers yet. Add one first.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('pick').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('#picklist tr[data-s]').forEach((tr) => { tr.style.display = tr.dataset.s.includes(q) ? '' : 'none'; });
+});
+</script>{% endblock %}

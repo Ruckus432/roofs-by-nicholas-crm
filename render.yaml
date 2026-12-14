@@ -1,0 +1,36 @@
+# One-click deploy on Render: render.com → New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: roofs-by-nicholas-crm
+    runtime: docker
+    plan: starter
+    region: ohio
+    healthCheckPath: /healthz
+    disk:  # job photos & documents
+      name: uploads
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SETUP_CODE  # needed on the first screen; find it under Environment in Render
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: BEHIND_PROXY
+        value: "1"
+      - key: TZ
+        value: America/Chicago
+      - key: UPLOAD_FOLDER
+        value: /data/uploads
+      - key: PUBLIC_URL  # e.g. https://crm.roofsbynicholas.com (used in e-signature links)
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: roofs-by-nicholas-crm-db
+          property: connectionString
+
+databases:
+  - name: roofs-by-nicholas-crm-db
+    plan: basic-256mb
+    region: ohio

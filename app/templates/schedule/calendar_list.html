@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+{% include "schedule/_calnav.html" %}
+<div class="agenda">
+  {% for day, items in days %}
+  <div class="day">{{ 'Today · ' if day == today }}{{ day|daylabel }}</div>
+  {% for a in items %}
+  <a class="item" style="--c: {{ a.color }}" href="{{ url_for('schedule.appt_edit', aid=a.id, back=request.full_path) }}">
+    <div class="t">{{ 'All day' if a.all_day else a.start|time12 }}</div>
+    <div><b>{{ a.kind_label }}</b>{% if a.job %} · {{ a.job.customer.display_name }}{% elif a.title %} · {{ a.title }}{% endif %}
+      <div class="small muted">{{ [a.location, a.assigned_to.name if a.assigned_to else None, a.crew.name if a.crew else None]|select|join(' · ') }}</div></div>
+  </a>
+  {% endfor %}
+  {% else %}<div class="card empty">Nothing scheduled.</div>{% endfor %}
+</div>
+{% endblock %}

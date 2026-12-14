@@ -1,0 +1,12 @@
+{% macro board_tabs(endpoint, current) -%}
+<nav class="boardtabs">
+  <a href="{{ url_for(endpoint, board='all', **kwargs) }}" class="{{ 'on' if not current }}">All boards</a>
+  {% for k, l, c in boards %}<a href="{{ url_for(endpoint, board=k, **kwargs) }}" class="{{ 'on' if current == k }}" style="--c: {{ c }}"><span class="dot" style="background:{{ c }}"></span>{{ l }}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro board_badge(job, short=False) -%}
+{% set colors = {'insurance': '#8E5BB5', 'retail': '#174666', 'inspection': '#3A7CA5'} %}
+{% set b = job.board or ('insurance' if job.is_insurance else 'retail') %}
+<span class="badge bb" style="--c: {{ colors.get(b, '#174666') }}">{{ (job.board_label[:3] if short else job.board_label) }}</span>
+{%- endmacro %}

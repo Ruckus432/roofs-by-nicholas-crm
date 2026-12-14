@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Email {{ doc.number }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ back_url }}">{{ doc.label }}</a></div>
+<h1 style="margin-bottom:14px">Email {{ doc.label|lower }}</h1>
+{% if not configured %}
+<div class="flash info">Email isn't set up for {{ doc.job.company.name }} yet.
+  {% if current_user.is_admin %}<a href="{{ url_for('settings.company', cid=doc.job.company.id) }}#email">Set it up in Settings</a>.{% else %}Ask an admin to set it up.{% endif %}
+  You can still <a href="{{ pdf_url }}">download the PDF</a> and send it yourself.</div>
+{% endif %}
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form method="post" style="max-width:760px">{{ csrf_field() }}
+  <div class="card">
+    <div class="field"><label>To</label><input type="text" name="to" value="{{ form.to }}" required placeholder="customer@email.com">
+      <div class="hint">Separate multiple addresses with commas.</div></div>
+    <div class="field"><label>CC</label><input type="text" name="cc" value="{{ form.cc }}" placeholder="{{ (doc.job.adjuster_email or '') if kind != 'order' else '' }}"></div>
+    <div class="field"><label>Subject</label><input type="text" name="subject" value="{{ form.subject }}" required></div>
+    <div class="field"><label>Message</label><textarea name="body" rows="12">{{ form.body }}</textarea></div>
+    <div class="small muted">📎 {{ doc.label }} PDF will be attached. {% if doc.job.company.email_bcc_self %}A copy goes to {{ doc.job.company.email }}.{% endif %}</div>
+  </div>
+  <div class="formbar">
+    <button class="btn red" {{ 'disabled' if not configured }}>Send email</button>
+    <a class="btn link" href="{{ back_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

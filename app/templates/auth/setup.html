@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Set up{% endblock %}
+{% block content %}
+<div class="auth" style="max-width:460px">
+  <div class="logo">Roofs by Nicholas CRM</div>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+  <div class="card">
+    <h2>Moving from your computer?</h2>
+    <p class="muted small">Upload the backup from your PC's CRM (Settings → Backup → <b>Download full backup</b>). Your customers, jobs, photos and logins come over exactly as they were.</p>
+    <form method="post" enctype="multipart/form-data">{{ csrf_field() }}
+      <input type="hidden" name="action" value="restore">
+      {% if needs_code %}<div class="field"><label>Setup code</label><input type="text" name="setup_code" required autocomplete="off" spellcheck="false"></div>{% endif %}
+      <div class="field"><input type="file" name="backup" accept=".zip,application/zip" required></div>
+      <button class="btn red" style="width:100%;justify-content:center">Restore my backup</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Or start fresh</h2>
+    <p class="muted small">Creates the admin account and sets up Roofs by Nicholas and Tall City Exteriors with default boards and stages. You can change all of it later in Settings.</p>
+    <form method="post">{{ csrf_field() }}
+      {% if needs_code %}<div class="field"><label>Setup code</label><input type="text" name="setup_code" required autocomplete="off" spellcheck="false">
+        <div class="hint">From your hosting settings (environment variable SETUP_CODE). It stops strangers from creating the first account.</div></div>{% endif %}
+      <div class="field"><label>Your name</label><input type="text" name="name" value="{{ request.form.get('name', 'Gregory Niehenke') }}" required></div>
+      <div class="field"><label>Email (you'll log in with this)</label><input type="email" name="email" value="{{ request.form.get('email', '') }}" required autocomplete="username"></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required minlength="{{ 10 if needs_code else 8 }}" autocomplete="new-password"></div>
+      <div class="field"><label>Confirm password</label><input type="password" name="password2" required minlength="{{ 10 if needs_code else 8 }}" autocomplete="new-password"></div>
+      <button class="btn primary" style="width:100%;justify-content:center">Create account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{# expects: doc (estimate or invoice), cents_to_input #}
+<div class="card">
+  <h2>Line items</h2>
+  <p class="small muted" style="margin-top:-6px">Group items into sections (Tear-off, Materials, Labor, Gates…). Each section gets its own subtotal on the PDF.</p>
+  <datalist id="units"><option>SQ</option><option>LF</option><option>SF</option><option>EA</option><option>HR</option><option>LS</option><option>Sheet</option><option>Bundle</option><option>Roll</option><option>Day</option></datalist>
+  <datalist id="sections">{% for s in doc.sections %}<option>{{ s[0] }}</option>{% endfor %}<option>Tear-off</option><option>Materials</option><option>Labor</option><option>Flashing &amp; accessories</option><option>Gutters</option><option>Fence</option><option>Gates</option><option>Demolition</option><option>Supplements</option></datalist>
+  <table class="items" data-items>
+    <thead><tr><th class="c-sec">Section</th><th>Description</th><th class="c-qty">Qty</th><th class="c-unit">Unit</th><th class="c-price">Unit price</th><th class="c-tot right">Total</th><th class="c-x"></th></tr></thead>
+    <tbody>
+      {% for it in doc.items %}
+      <tr>
+        <td class="c-sec" data-l="Section"><input type="text" name="item_section" value="{{ it.section or '' }}" list="sections"></td>
+        <td class="c-desc" data-l="Description"><textarea name="item_desc" rows="1">{{ it.description }}</textarea></td>
+        <td class="c-qty" data-l="Qty"><input type="text" name="item_qty" value="{{ it.quantity|qty }}" inputmode="decimal"></td>
+        <td class="c-unit" data-l="Unit"><input type="text" name="item_unit" value="{{ it.unit or '' }}" list="units"></td>
+        <td class="c-price" data-l="Price"><input type="text" name="item_price" value="{{ cents_to_input(it.unit_price_cents) }}" inputmode="decimal"></td>
+        <td class="c-tot"></td>
+        <td class="c-x"><button type="button" class="x" title="Remove">×</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <template id="item-row"><tr>
+    <td class="c-sec" data-l="Section"><input type="text" name="item_section" list="sections"></td>
+    <td class="c-desc" data-l="Description"><textarea name="item_desc" rows="1"></textarea></td>
+    <td class="c-qty" data-l="Qty"><input type="text" name="item_qty" value="1" inputmode="decimal"></td>
+    <td class="c-unit" data-l="Unit"><input type="text" name="item_unit" list="units"></td>
+    <td class="c-price" data-l="Price"><input type="text" name="item_price" inputmode="decimal" placeholder="0.00"></td>
+    <td class="c-tot"></td>
+    <td class="c-x"><button type="button" class="x" title="Remove">×</button></td>
+  </tr></template>
+  <div style="display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap">
+    <button type="button" class="btn sm" data-add-row>+ Add line</button>
+    <button type="button" class="btn sm" data-add-section>+ New section</button>
+  </div>
+  <div class="totals">
+    <div class="r"><span>Subtotal</span><b id="t-sub"></b></div>
+    <div class="r"><span>Tax rate (%)</span><input type="text" name="tax_rate" value="{{ doc.tax_rate|qty if doc.tax_rate else '0' }}" inputmode="decimal"></div>
+    <div class="r"><span>Tax</span><span id="t-tax"></span></div>
+    <div class="r"><span>Discount ($)</span><input type="text" name="discount" value="{{ cents_to_input(doc.discount_cents) if doc.discount_cents else '' }}" inputmode="decimal" placeholder="0.00"></div>
+    <div class="r big"><span>Total</span><span id="t-total"></span></div>
+  </div>
+</div>

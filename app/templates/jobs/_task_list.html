@@ -1,0 +1,13 @@
+{% set tlist = job.open_tasks if tab != 'tasks' else job.tasks %}
+{% if tlist %}
+<ul class="tasklist">
+  {% for t in tlist %}
+  <li class="{{ 'done' if t.done }} {{ 'overdue' if t.is_overdue }}">
+    <form method="post" action="{{ url_for('schedule.task_toggle', tid=t.id) }}">{{ csrf_field() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+      <button class="tick" title="{{ 'Mark not done' if t.done else 'Mark done' }}">{% if t.done %}✓{% endif %}</button></form>
+    <div class="tt"><a href="{{ url_for('schedule.task_edit', tid=t.id, back=request.full_path) }}">{{ t.title }}</a>
+      <div class="when">{% if t.due_date %}{{ 'Overdue · ' if t.is_overdue }}Due {{ t.due_date|daylabel }}{% else %}No due date{% endif %}{% if t.assigned_to %} · {{ t.assigned_to.name }}{% endif %}</div></div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted small" style="margin:0 0 8px">No open tasks.</p>{% endif %}

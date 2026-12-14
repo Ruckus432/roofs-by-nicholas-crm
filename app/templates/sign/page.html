@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign estimate – {{ co.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+  body { padding-bottom: 20px; }
+  .signhead { background: #fff; border-bottom: 3px solid {{ co.color_accent }}; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .signhead img { max-height: 44px; max-width: 60vw; }
+  .signhead b { color: {{ co.color_primary }}; font-size: 18px; }
+  main { max-width: 900px; }
+  .total { font-size: 28px; font-weight: 800; color: {{ co.color_primary }}; }
+</style>
+</head><body>
+<div class="signhead">{% if co.wordmark %}<img src="{{ url_for('sign.logo', token=est.sign_token) }}" alt="{{ co.name }}">{% else %}<b>{{ co.name }}</b>{% endif %}</div>
+<main>
+  {% if in_person %}<div class="crumbs"><a href="{{ url_for('estimates.show', eid=est.id) }}">← Back to estimate {{ est.number }}</a> · in-person signing</div>{% endif %}
+  {% if done or est.is_signed %}
+  <div class="card" style="text-align:center;padding:30px 16px">
+    <div style="font-size:44px">✅</div>
+    <h1>Thank you{% if est.signed_name %}, {{ est.signed_name.split(' ')[0] }}{% endif %}!</h1>
+    <p class="muted">The estimate was signed on {{ est.signed_at|d }}. {{ co.name }} will be in touch to schedule your project.</p>
+    {% if in_person %}<a class="btn primary" href="{{ url_for('estimates.show', eid=est.id) }}">Back to the estimate</a>{% endif %}
+  </div>
+  {% else %}
+  <h1 style="margin-bottom:2px">{{ est.title or est.job.title }}</h1>
+  <div class="muted" style="margin-bottom:12px">For {{ est.job.customer.bill_to_name }} · {{ est.job.street }}</div>
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div><div class="small muted">Total</div><div class="total">{{ est.total_cents|money }}</div></div>
+    <a class="btn" href="#doc">Read the full estimate ↓</a>
+  </div>
+
+  <form method="post" class="card" id="signform">{{ csrf_field() }}
+    {% if in_person %}<input type="hidden" name="in_person" value="1">{% endif %}
+    <h2>Accept &amp; sign</h2>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <div class="field"><label>Your full name</label><input type="text" name="name" value="{{ request.form.get('name', est.job.customer.first_name ~ ' ' ~ (est.job.customer.last_name or '') if est.job.customer.first_name else '') }}" required autocomplete="name"></div>
+    <label>Sign below with your finger or mouse</label>
+    <div class="sigwrap"><canvas id="pad"></canvas><div class="line"></div><div class="hint">✍ Sign here</div></div>
+    <div style="display:flex;justify-content:flex-end;margin:4px 0 10px"><button type="button" class="btn sm link" id="clear">Clear</button></div>
+    <input type="hidden" name="signature" id="sig">
+    <label class="check" style="font-weight:500;align-items:flex-start"><input type="checkbox" name="agree" value="1" required style="margin-top:2px">
+      <span>I accept this estimate, including its scope, prices and terms, for a total of <b>{{ est.total_cents|money }}</b>, and authorize {{ co.name }} to do the work. I agree that my electronic signature is the same as my handwritten signature.</span></label>
+    <button class="btn red" style="width:100%;justify-content:center;margin-top:14px;padding:13px;font-size:16px">Sign &amp; accept</button>
+  </form>
+
+  <div class="preview-wrap" id="doc"><iframe srcdoc="{{ preview }}" title="Estimate"></iframe></div>
+  {% endif %}
+</main>
+<script>
+(function () {
+  const c = document.getElementById('pad');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let drawing = false, dirty = false, last = null;
+  function size() {
+    const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const img = dirty ? c.toDataURL() : null;
+    c.width = r.width * dpr; c.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#10243a';
+    if (img) { const i = new Image(); i.onload = () => ctx.drawImage(i, 0, 0, r.width, r.height); i.src = img; }
+  }
+  size(); window.addEventListener('resize', size);
+  const pos = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  c.addEventListener('pointerdown', (e) => { drawing = true; last = pos(e); c.setPointerCapture(e.pointerId); e.preventDefault(); });
+  c.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p; dirty = true; document.querySelector('.sigwrap .hint').style.display = 'none';
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => c.addEventListener(ev, () => { drawing = false; }));
+  document.getElementById('clear').onclick = () => { ctx.clearRect(0, 0, c.width, c.height); dirty = false; document.querySelector('.sigwrap .hint').style.display = ''; };
+  document.getElementById('signform').addEventListener('submit', (e) => {
+    if (!dirty) { e.preventDefault(); alert('Please sign in the box first.'); return; }
+    // export a trimmed, transparent PNG of the signature
+    document.getElementById('sig').value = c.toDataURL('image/png');
+  });
+})();
+</script>
+</body></html>

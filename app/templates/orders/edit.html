@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ o.number }}{% endblock %}
+{% block content %}
+{% set job = o.job %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id, tab='orders') }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<h1 style="margin-bottom:14px">{{ o.label }}</h1>
+<form method="post">{{ csrf_field() }}
+  <div class="card">
+    <div class="grid g2">
+      <div class="field"><label>{{ 'Supplier' if o.kind == 'material' else 'Crew / subcontractor' }}</label>
+        <select name="vendor_id" id="vendor"><option value="">—</option>
+          {% for v in vendors %}<option value="{{ v.id }}" {{ 'selected' if o.vendor_id == v.id }}>{{ v.name }}{% if v.email %} ({{ v.email }}){% endif %}</option>{% endfor %}
+          <option value="new">+ Add new…</option></select></div>
+      <div class="field"><label>{{ 'Delivery date' if o.kind == 'material' else 'Start date' }}</label><input type="date" name="needed_date" value="{{ o.needed_date or '' }}"></div>
+    </div>
+    <div class="grid g3" id="newvendor" hidden>
+      <div class="field"><label>Name</label><input type="text" name="new_vendor_name" placeholder="{{ 'ABC Supply – Midland' if o.kind == 'material' else 'Crew name' }}"></div>
+      <div class="field"><label>Email</label><input type="email" name="new_vendor_email"></div>
+      <div class="field"><label>Phone</label><input type="tel" name="new_vendor_phone"></div>
+    </div>
+    <div class="grid g3">
+      <div class="field"><label>Order date</label><input type="date" name="order_date" value="{{ o.order_date or '' }}"></div>
+      <div class="field"><label>{{ 'Product / line' if o.kind == 'material' else 'Product being installed' }}</label><input type="text" name="product_line" value="{{ o.product_line or '' }}" placeholder="GAF Timberline HDZ"></div>
+      <div class="field"><label>Color</label><input type="text" name="color" value="{{ o.color or '' }}" placeholder="Weathered Wood"></div>
+    </div>
+    {% if o.kind == 'work' %}
+    <div class="field"><label>Scope of work</label><textarea name="scope" rows="6">{{ o.scope or '' }}</textarea><div class="hint">One item per line. Copied from the estimate.</div></div>
+    {% endif %}
+    <div class="field"><label>{{ 'Delivery instructions' if o.kind == 'material' else 'Site notes' }}</label><textarea name="instructions" placeholder="{{ 'Roof load if possible. Drop in driveway, not on lawn. Gate code 1234.' if o.kind == 'material' else 'Dog in backyard. Protect AC unit and flower beds. Dumpster on street side.' }}">{{ o.instructions or '' }}</textarea></div>
+  </div>
+
+  <div class="card">
+    <h2>{{ 'Materials' if o.kind == 'material' else 'Items' }}</h2>
+    <p class="small muted" style="margin-top:-6px">{{ 'No prices are shown on the order. The supplier prices it.' if o.kind == 'material' else 'No prices are shown on the work order.' }}</p>
+    <datalist id="units"><option>SQ</option><option>BDL</option><option>ROLL</option><option>LF</option><option>EA</option><option>BOX</option><option>PC</option><option>TUBE</option></datalist>
+    <table class="items" data-order-items>
+      <thead><tr><th>Description</th><th class="c-qty">Qty</th><th class="c-unit">Unit</th><th class="c-sec">Notes</th><th class="c-x"></th></tr></thead>
+      <tbody>
+        {% for it in o.items %}
+        <tr><td class="c-desc" data-l="Item"><textarea name="oi_desc" rows="1">{{ it.description }}</textarea></td>
+          <td class="c-qty" data-l="Qty"><input type="text" name="oi_qty" value="{{ it.quantity|qty }}" inputmode="decimal"></td>
+          <td class="c-unit" data-l="Unit"><input type="text" name="oi_unit" value="{{ it.unit or '' }}" list="units"></td>
+          <td class="c-sec" data-l="Notes"><input type="text" name="oi_notes" value="{{ it.notes or '' }}"></td>
+          <td class="c-x"><button type="button" class="x" title="Remove">×</button></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <template id="oi-row"><tr><td class="c-desc" data-l="Item"><textarea name="oi_desc" rows="1"></textarea></td>
+      <td class="c-qty" data-l="Qty"><input type="text" name="oi_qty" value="1" inputmode="decimal"></td>
+      <td class="c-unit" data-l="Unit"><input type="text" name="oi_unit" list="units"></td>
+      <td class="c-sec" data-l="Notes"><input type="text" name="oi_notes"></td>
+      <td class="c-x"><button type="button" class="x" title="Remove">×</button></td></tr></template>
+    <button type="button" class="btn sm" id="addrow" style="margin-top:8px">+ Add line</button>
+  </div>
+  <div class="card"><div class="field" style="margin:0"><label>Internal notes (not on the PDF)</label><textarea name="notes">{{ o.notes or '' }}</textarea></div></div>
+  <div class="formbar"><button class="btn primary">Save &amp; preview</button><button class="btn red" name="then" value="email">Save &amp; email</button>
+    <a class="btn link" href="{{ url_for('orders.show', oid=o.id) }}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+const body = document.querySelector('[data-order-items] tbody');
+document.getElementById('addrow').onclick = () => { body.appendChild(document.getElementById('oi-row').content.firstElementChild.cloneNode(true)); body.lastElementChild.querySelector('textarea').focus(); };
+body.addEventListener('click', (e) => { if (e.target.closest('.x')) e.target.closest('tr').remove(); });
+if (!body.querySelector('tr')) document.getElementById('addrow').click();
+const v = document.getElementById('vendor'), nv = document.getElementById('newvendor');
+v.addEventListener('change', () => { nv.hidden = v.value !== 'new'; if (!nv.hidden) nv.querySelector('input').focus(); });
+</script>{% endblock %}

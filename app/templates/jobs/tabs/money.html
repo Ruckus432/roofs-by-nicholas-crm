@@ -1,0 +1,74 @@
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="stat"><div class="l">Contract</div><div class="n">{{ job.revenue_cents|money }}</div></div>
+  <div class="stat"><div class="l">Job costs</div><div class="n">{{ job.cost_cents|money }}</div></div>
+  <div class="stat"><div class="l">Gross profit</div><div class="n" style="color:{{ '#a3140a' if job.profit_cents < 0 else 'inherit' }}">{{ job.profit_cents|money }}</div>{% if job.margin_pct is not none %}<div class="small muted">{{ '%.0f'|format(job.margin_pct) }}% margin</div>{% endif %}</div>
+  <div class="stat {{ 'alert' if job.balance_cents > 0 }}"><div class="l">Balance due</div><div class="n">{{ job.balance_cents|money }}</div><div class="small muted">{{ job.collected_cents|money }} collected</div></div>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card flush">
+      <div class="cardhead" style="padding:14px 16px 4px"><h2>Invoices</h2>
+        <form class="inline" method="post" action="{{ url_for('invoices.new') }}">{{ csrf_field() }}<input type="hidden" name="job_id" value="{{ job.id }}"><button class="btn sm primary">+ Invoice</button></form></div>
+      <table class="list">
+        {% for i in job.invoices %}
+        <tr class="click" data-href="{{ url_for('invoices.show', iid=i.id) }}">
+          <td><b>{{ i.number }}</b> <span class="badge {{ i.display_status }}">{{ i.display_status }}</span><div class="small muted">{{ i.title or '' }} · due {{ i.due_date|d }}</div></td>
+          <td class="right">{{ i.total_cents|money }}<div class="small muted">Balance {{ i.balance_cents|money }}</div></td>
+        </tr>
+        {% else %}<tr><td class="empty">No invoices yet.{% if job.estimates %} Open an estimate and tap “Turn into invoice”.{% endif %}</td></tr>{% endfor %}
+      </table>
+    </div>
+
+    <div class="card flush">
+      <div style="padding:14px 16px 4px"><h2>Job costs</h2><p class="small muted" style="margin:-4px 0 8px">Supplier invoices, crew pay, dumpsters, permits. These set the job's profit.</p></div>
+      <table class="list">
+        <tr><th>Cost</th><th class="hide-sm">Date</th><th class="right">Amount</th><th></th></tr>
+        {% for c in job.costs %}
+        <tr><td><b>{{ c.category }}</b>{% if c.description %} · {{ c.description }}{% endif %}
+            <div class="small muted">{{ [c.vendor.name if c.vendor else None, c.reference and '#' ~ c.reference]|select|join(' · ') }}</div></td>
+          <td class="hide-sm nowrap">{{ c.cost_date|d }}</td>
+          <td class="right nowrap">{{ c.amount_cents|money }}</td>
+          <td class="right"><form method="post" action="{{ url_for('money.cost_delete', cid=c.id) }}" data-confirm="Remove this cost?">{{ csrf_field() }}<button class="x" title="Remove">×</button></form></td></tr>
+        {% else %}<tr><td colspan="4" class="empty">No costs recorded.</td></tr>{% endfor %}
+        {% if job.costs %}<tr><td colspan="2" class="right"><b>Total</b></td><td class="right"><b>{{ job.cost_cents|money }}</b></td><td></td></tr>{% endif %}
+      </table>
+      <form method="post" action="{{ url_for('money.cost_add', jid=job.id) }}" style="padding:12px 16px;border-top:1px solid var(--line)">{{ csrf_field() }}
+        <div class="grid g4">
+          <div class="field"><label>Type</label><select name="category">{% for c in cost_categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Amount</label><input type="text" name="amount" inputmode="decimal" placeholder="0.00" required></div>
+          <div class="field"><label>Date</label><input type="date" name="cost_date" value="{{ today }}"></div>
+          <div class="field"><label>Paid to</label><select name="vendor_id"><option value="">—</option>{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="grid g2">
+          <div class="field"><label>Description</label><input type="text" name="description" placeholder="Shingles & accessories, crew labor…"></div>
+          <div class="field"><label>Invoice / ref #</label><input type="text" name="reference"></div>
+        </div>
+        <button class="btn primary">Add cost</button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Commission</h2>
+      {% if current_user.is_admin %}
+      <form method="post" action="{{ url_for('money.commission_save', jid=job.id) }}">{{ csrf_field() }}
+        <input type="hidden" name="back" value="{{ request.full_path }}">
+        <div class="field"><label>Salesperson</label><select name="salesperson_id"><option value="">—</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if job.salesperson_id == u.id }}>{{ u.name }}{% if u.commission_rate %} ({{ u.commission_rate|qty }}% of {{ u.commission_basis }}){% endif %}</option>{% endfor %}</select></div>
+        <dl class="kv" style="margin-bottom:10px">
+          <dt>Commission</dt><dd><b>{{ job.commission_cents|money }}</b>{% if job.commission_override_cents is none and job.salesperson and job.salesperson.commission_rate %}<div class="small muted">{{ job.salesperson.commission_rate|qty }}% of {{ 'gross profit' if job.salesperson.commission_basis == 'profit' else 'contract' }}</div>{% endif %}</dd>
+          <dt>Status</dt><dd><span class="badge {{ 'paid' if job.commission_status == 'paid' else ('sent' if job.commission_status == 'approved' else 'draft') }}">{{ job.commission_status }}</span>{% if job.commission_paid_on %} {{ job.commission_paid_on|d }}{% endif %}</dd>
+        </dl>
+        <div class="grid g2">
+          <div class="field"><label>Set amount instead</label><input type="text" name="override" inputmode="decimal" value="{{ cents_to_input(job.commission_override_cents) }}" placeholder="auto"></div>
+          <div class="field"><label>Status</label><select name="status">{% for s in ['pending', 'approved', 'paid'] %}<option {{ 'selected' if job.commission_status == s }}>{{ s }}</option>{% endfor %}</select></div>
+        </div>
+        <button class="btn sm primary">Save</button>
+      </form>
+      {% else %}
+      <dl class="kv"><dt>Salesperson</dt><dd>{{ job.salesperson.name if job.salesperson else '—' }}</dd></dl>
+      {% endif %}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ est.number }}{% endblock %}
+{% block content %}
+{% set job = est.job %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<div class="pagehead">
+  <div><h1>Estimate {{ est.number }} <span class="badge {{ est.status }}">{{ est.status }}</span></h1>
+    <div class="money-big">{{ est.total_cents|money }}</div>
+    <div class="small muted">{{ est.issue_date|d }}{% if est.sent_at %} · emailed {{ est.sent_at|ago }}{% endif %}{% if est.accepted_at %} · accepted {{ est.accepted_at|d }}{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('estimates.edit', eid=est.id) }}">Edit</a>
+    <a class="btn" href="{{ url_for('estimates.pdf', eid=est.id, download=1) }}">Download PDF</a>
+    <a class="btn red" href="{{ url_for('estimates.email', eid=est.id) }}">Email to customer</a>
+  </div>
+</div>
+
+<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <span class="small muted" style="margin-right:4px">Customer's answer:</span>
+  <form class="inline" method="post" action="{{ url_for('estimates.status', eid=est.id) }}">{{ csrf_field() }}<input type="hidden" name="status" value="accepted"><button class="btn sm" {{ 'disabled' if est.status == 'accepted' }}>✓ Accepted</button></form>
+  <form class="inline" method="post" action="{{ url_for('estimates.status', eid=est.id) }}">{{ csrf_field() }}<input type="hidden" name="status" value="declined"><button class="btn sm" {{ 'disabled' if est.status == 'declined' }}>✗ Declined</button></form>
+  <span style="flex:1"></span>
+  <form class="inline" method="post" action="{{ url_for('estimates.to_invoice', eid=est.id) }}">{{ csrf_field() }}<button class="btn sm primary">Turn into invoice</button></form>
+  <form class="inline" method="post" action="{{ url_for('estimates.duplicate', eid=est.id) }}">{{ csrf_field() }}<button class="btn sm">Copy</button></form>
+  <form class="inline" method="post" action="{{ url_for('estimates.delete', eid=est.id) }}" data-confirm="Delete estimate {{ est.number }}?">{{ csrf_field() }}<button class="btn sm danger">Delete</button></form>
+</div>
+
+<div class="card" id="sign">
+  {% if est.is_signed %}
+  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+    <img src="data:image/png;base64,{{ sig_b64 }}" alt="Signature" style="height:54px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px">
+    <div><b>✍ Signed by {{ est.signed_name }}</b><div class="small muted">{{ est.signed_at|d }} · {{ 'in person' if est.signed_in_person else 'online' }}. Editing the estimate removes the signature.</div></div>
+  </div>
+  {% else %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <b style="margin-right:6px">E-signature</b>
+    <a class="btn sm red" href="{{ url_for('sign.start', eid=est.id) }}">✍ Sign now, in person</a>
+    <form class="inline" method="post" action="{{ url_for('sign.make_link', eid=est.id) }}">{{ csrf_field() }}<button class="btn sm">Get signing link</button></form>
+  </div>
+  {% if sign_url %}
+  <div style="display:flex;gap:6px;margin-top:10px"><input type="text" value="{{ sign_url }}" readonly id="signurl" onclick="this.select()">
+    <button type="button" class="btn sm" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('signurl').value); this.textContent='Copied'">Copy</button></div>
+  {% if not public_url %}<p class="small muted" style="margin:6px 0 0">While the CRM runs on your computer, this link only opens on devices on your Wi-Fi. Customers can use it from anywhere once the CRM is online.</p>{% endif %}
+  {% endif %}
+  {% endif %}
+</div>
+
+<div class="preview-wrap"><iframe srcdoc="{{ preview }}" title="Estimate preview"></iframe></div>
+{% endblock %}

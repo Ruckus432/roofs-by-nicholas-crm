@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Suppliers & crews{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Suppliers &amp; crews</h1>
+  <div class="actions"><a class="btn" href="{{ url_for('orders.vendor_edit', kind='crew') }}">+ Crew</a><a class="btn primary" href="{{ url_for('orders.vendor_edit', kind='supplier') }}">+ Supplier</a></div></div>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Name</th><th>Type</th><th class="hide-sm">Contact</th></tr>
+    {% for v in vendors %}
+    <tr class="click" data-href="{{ url_for('orders.vendor_edit', vid=v.id) }}" style="{{ 'opacity:.5' if not v.active }}">
+      <td><b>{{ v.name }}</b>{% if v.account_number %}<div class="small muted">Acct {{ v.account_number }}</div>{% endif %}</td>
+      <td>{{ dict(kinds).get(v.kind, v.kind) }}</td>
+      <td class="hide-sm">{{ [v.contact_name, v.phone, v.email]|select|join(' · ') }}</td>
+    </tr>
+    {% else %}<tr><td colspan="3" class="empty">Add your supplier (ABC Supply, SRS, Beacon…) and your crews so orders can be emailed to them.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

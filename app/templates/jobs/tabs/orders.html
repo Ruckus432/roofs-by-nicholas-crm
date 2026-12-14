@@ -1,0 +1,18 @@
+<div class="filters">
+  <form class="inline" method="post" action="{{ url_for('orders.new') }}">{{ csrf_field() }}<input type="hidden" name="job_id" value="{{ job.id }}"><input type="hidden" name="kind" value="material"><button class="btn primary">+ Material order</button></form>
+  <form class="inline" method="post" action="{{ url_for('orders.new') }}">{{ csrf_field() }}<input type="hidden" name="job_id" value="{{ job.id }}"><input type="hidden" name="kind" value="work"><button class="btn">+ Work order</button></form>
+  {% if job.estimates %}<span class="small muted">Items are copied from the {{ 'accepted' if job.estimates|selectattr('status','equalto','accepted')|list else 'latest' }} estimate.</span>{% endif %}
+</div>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Order</th><th class="hide-sm">Supplier / crew</th><th>Date needed</th><th></th></tr>
+    {% for o in job.orders %}
+    <tr class="click" data-href="{{ url_for('orders.show', oid=o.id) }}">
+      <td><b>{{ o.label }}</b> <span class="badge {{ o.status }}">{{ o.status }}</span><div class="small muted show-sm">{{ o.vendor.name if o.vendor else 'No supplier yet' }}</div></td>
+      <td class="hide-sm">{{ o.vendor.name if o.vendor else '—' }}</td>
+      <td class="nowrap">{{ o.needed_date|d if o.needed_date else '—' }}</td>
+      <td class="right muted small">{{ o.items|length }} items</td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="empty">No orders yet. Material orders go to your supplier; work orders go to your crew.</td></tr>{% endfor %}
+  </table>
+</div>

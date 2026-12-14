@@ -1,0 +1,81 @@
+{% extends "pdf/base.html" %}
+{% block body %}
+<h2 class="sec">Project</h2>
+<table class="t">
+  <tr><td class="lbl">Customer</td><td>{{ customer.bill_to_name }}{% if customer.business_name and customer.first_name %} — Attn: {{ customer.first_name }} {{ customer.last_name or '' }}{% endif %}</td></tr>
+  <tr><td class="lbl">Project address</td><td>{{ job.street }}{% if job.city_line %}, {{ job.city_line }}{% endif %}</td></tr>
+  <tr><td class="lbl">Project</td><td>{{ doc.title or job.title }}</td></tr>
+  {% if customer.phone or customer.email %}<tr><td class="lbl">Contact</td><td>{{ [customer.phone, customer.email]|select|join(' · ') }}</td></tr>{% endif %}
+  {% if job.is_insurance and (job.insurance_carrier or job.claim_number) %}<tr><td class="lbl">Insurance</td><td>{{ [job.insurance_carrier, job.claim_number and 'Claim #' ~ job.claim_number]|select|join(' · ') }}</td></tr>{% endif %}
+</table>
+{% if doc.project_summary %}<p class="pre" style="margin-top:6pt">{{ doc.project_summary }}</p>{% endif %}
+
+{% if doc.scope_of_work %}
+<h2 class="sec">Scope of Work</h2>
+<ul class="b">{% for ln in doc.scope_of_work|lines %}<li>{{ ln }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% set areas = doc.roof_area_rows %}
+{% if areas %}
+<h2 class="sec">Roof Areas</h2>
+<table class="t">
+  {% if areas|length > 1 %}
+  <thead><tr>{% for h in areas[0] %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in areas[1:] %}<tr>{% for cell in row %}<td {% if loop.first %}class="lbl"{% endif %}>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  {% else %}<tbody><tr>{% for cell in areas[0] %}<td>{{ cell }}</td>{% endfor %}</tr></tbody>{% endif %}
+</table>
+{% endif %}
+
+<h2 class="sec">Estimate Summary</h2>
+<table class="t keep">
+  <thead><tr><th>Item</th><th class="num" style="width:22%">Amount</th></tr></thead>
+  <tbody>
+  {% for name, items, sub in doc.sections %}<tr><td class="lbl" style="width:auto">{{ name }}</td><td class="num">{{ sub|money }}</td></tr>{% endfor %}
+  {% if doc.tax_cents %}<tr class="minor"><td style="text-align:right">Sales tax ({{ doc.tax_rate|qty }}%)</td><td class="num">{{ doc.tax_cents|money }}</td></tr>{% endif %}
+  {% if doc.discount_cents %}<tr class="minor"><td style="text-align:right">Discount</td><td class="num">-{{ doc.discount_cents|money }}</td></tr>{% endif %}
+  <tr class="totalbar"><td>TOTAL</td><td class="num">{{ doc.total_cents|money }}</td></tr>
+  </tbody>
+</table>
+
+<h2 class="sec">Itemized Estimate</h2>
+{% include "pdf/_items.html" %}
+<table class="t keep" style="margin-top:0"><tr class="totalbar"><td>TOTAL</td><td class="num" style="width:22%">{{ doc.total_cents|money }}</td></tr></table>
+
+{% set alts = doc.alternate_rows %}
+{% if alts %}
+<h2 class="sec">Unit Prices / Alternates</h2>
+<table class="t">
+  <thead><tr><th>Description</th><th class="num" style="width:26%">Price</th></tr></thead>
+  <tbody>{% for d, p in alts %}<tr><td>{{ d }}</td><td class="num">{{ p }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if doc.included %}<div class="keep"><h2 class="sec">Included</h2><ul class="b">{% for ln in doc.included|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
+{% if doc.clarifications %}<div class="keep"><h2 class="sec">Clarifications</h2><ul class="b">{% for ln in doc.clarifications|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
+{% if doc.exclusions %}<div class="keep"><h2 class="sec">Exclusions</h2><ul class="b">{% for ln in doc.exclusions|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
+{% if doc.terms %}<div class="keep"><h2 class="sec">Terms</h2><ul class="b">{% for ln in doc.terms|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if doc.show_acceptance %}
+<div class="keep">
+<h2 class="sec">Acceptance</h2>
+<p>The prices, scope, and terms above are accepted. {{ co.name }} is authorized to perform the work as described for a total of <b>{{ doc.total_cents|money }}</b>.</p>
+<div class="sign">
+  {% if signature %}
+  <div class="srow">
+    <div class="scell" style="width:44%"><img src="{{ signature }}" style="height:38pt;max-width:100%;display:block;margin:-14pt 0 -4pt"><div class="line"></div><div class="cap">Customer signature</div></div>
+    <div class="scell" style="width:27%"><div class="sigtxt">{{ doc.signed_name }}</div><div class="line"></div><div class="cap">Printed name</div></div>
+    <div class="scell" style="width:20%"><div class="sigtxt">{{ doc.signed_at|numdate }}</div><div class="line"></div><div class="cap">Date</div></div>
+  </div>
+  <div class="cap" style="margin-top:3pt">Signed electronically {{ 'in person' if doc.signed_in_person else 'online' }} on {{ doc.signed_at|long_date }}{% if doc.signed_ip and not doc.signed_in_person %} from {{ doc.signed_ip }}{% endif %}.</div>
+  {% endif %}
+  {% for who in (['Customer signature', co.name] if not signature else [co.name]) %}
+  <div class="srow">
+    <div class="scell" style="width:44%"><div class="line"></div><div class="cap">{{ who }}</div></div>
+    <div class="scell" style="width:27%"><div class="line"></div><div class="cap">Printed name</div></div>
+    <div class="scell" style="width:20%"><div class="line"></div><div class="cap">Date</div></div>
+  </div>
+  {% endfor %}
+</div>
+</div>
+{% endif %}
+{% endblock %}

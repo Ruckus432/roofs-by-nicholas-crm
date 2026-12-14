@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ v.name or 'New' }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('orders.vendors') }}">Suppliers &amp; crews</a></div>
+<h1 style="margin-bottom:14px">{{ v.name or 'New ' ~ dict(kinds).get(v.kind, 'contact')|lower }}</h1>
+<form method="post" class="card" style="max-width:700px">{{ csrf_field() }}
+  <div class="grid g2">
+    <div class="field"><label>Name</label><input type="text" name="name" value="{{ v.name or '' }}" required></div>
+    <div class="field"><label>Type</label><select name="kind">{% for k, l in kinds %}<option value="{{ k }}" {{ 'selected' if v.kind == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Contact person</label><input type="text" name="contact_name" value="{{ v.contact_name or '' }}"></div>
+    <div class="field"><label>Email (orders are sent here)</label><input type="email" name="email" value="{{ v.email or '' }}"></div>
+    <div class="field"><label>Phone</label><input type="tel" name="phone" value="{{ v.phone or '' }}"></div>
+    <div class="field"><label>Account #</label><input type="text" name="account_number" value="{{ v.account_number or '' }}"></div>
+  </div>
+  <div class="field"><label>Address</label><input type="text" name="address" value="{{ v.address or '' }}"></div>
+  <div class="field"><label>Notes</label><textarea name="notes">{{ v.notes or '' }}</textarea></div>
+  {% if v.id %}<div class="field"><label>Status</label><select name="active"><option value="1" {{ 'selected' if v.active }}>Active</option><option value="0" {{ 'selected' if not v.active }}>Inactive (hidden from lists)</option></select></div>{% endif %}
+  <button class="btn primary">Save</button> <a class="btn link" href="{{ url_for('orders.vendors') }}">Cancel</a>
+</form>
+{% endblock %}

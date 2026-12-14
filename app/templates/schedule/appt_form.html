@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit appointment' if a.id else 'New appointment' }}{% endblock %}
+{% block content %}
+{% if job %}<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>{% endif %}
+<h1 style="margin-bottom:14px">{{ 'Edit appointment' if a.id else 'Schedule' }}{% if job %} – {{ job.customer.display_name }}{% endif %}</h1>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<form method="post" class="card" style="max-width:700px">{{ csrf_field() }}
+  <input type="hidden" name="back" value="{{ back }}">{% if job %}<input type="hidden" name="job_id" value="{{ job.id }}">{% endif %}
+  <div class="field"><label>What</label>
+    <div class="seg" style="display:flex;flex-wrap:wrap">
+      {% for k, l, c in kinds %}<label class="check" style="padding:7px 10px;margin:0"><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if a.kind == k }}> <span class="dot" style="background:{{ c }};margin:0"></span>{{ l }}</label>{% endfor %}
+    </div></div>
+  <div class="field"><label>Title <span class="muted">(optional)</span></label><input type="text" name="title" value="{{ a.title or '' }}" placeholder="{{ 'Shown as the type and customer name if left blank' if job else 'e.g. Supplier meeting' }}"></div>
+  <div class="grid g3">
+    <div class="field"><label>Date</label><input type="date" name="date" value="{{ a.start.date().isoformat() if a.start else today.isoformat() }}" required></div>
+    <div class="field" data-timefield><label>Start time</label><input type="time" name="start_time" value="{{ a.start.strftime('%H:%M') if a.start and not a.all_day else '09:00' }}" step="900"></div>
+    <div class="field" data-timefield><label>Length</label><select name="duration">
+      {% set mins = ((a.end - a.start).total_seconds() // 60)|int if a.end and a.start and not a.all_day else 60 %}
+      {% for m, l in [(30,'30 min'),(60,'1 hour'),(90,'1½ hours'),(120,'2 hours'),(180,'3 hours'),(240,'4 hours'),(480,'All morning/afternoon (8h)')] %}<option value="{{ m }}" {{ 'selected' if m == mins }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field" data-dayfield hidden><label>Through (multi-day)</label><input type="date" name="end_date" value="{{ a.end.date().isoformat() if a.all_day and a.end else '' }}"></div>
+  </div>
+  <label class="check" style="margin-bottom:12px"><input type="checkbox" name="all_day" value="1" id="allday" {{ 'checked' if a.all_day }}> All day (installs, deliveries)</label>
+  <div class="grid g2">
+    <div class="field"><label>Who's going</label><select name="assigned_to_id"><option value="">—</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if a.assigned_to_id == u.id }}>{{ u.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Crew</label><select name="crew_id"><option value="">—</option>{% for v in crews %}<option value="{{ v.id }}" {{ 'selected' if a.crew_id == v.id }}>{{ v.name }}</option>{% endfor %}</select>
+      {% if not crews %}<div class="hint">Add crews under More → Suppliers &amp; crews.</div>{% endif %}</div>
+  </div>
+  <div class="field"><label>Location</label><input type="text" name="location" value="{{ a.location or '' }}"></div>
+  <div class="field"><label>Notes</label><textarea name="notes">{{ a.notes or '' }}</textarea></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary">Save</button>
+    {% if a.id %}<button class="btn danger" name="action" value="delete" formnovalidate onclick="return confirm('Remove this from the calendar?')">Delete</button>{% endif %}
+    <a class="btn link" href="{{ back or url_for('schedule.calendar') }}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+const ad = document.getElementById('allday');
+const sync = () => {
+  document.querySelectorAll('[data-timefield]').forEach((el) => { el.hidden = ad.checked; });
+  document.querySelectorAll('[data-dayfield]').forEach((el) => { el.hidden = !ad.checked; });
+};
+ad.addEventListener('change', sync); sync();
+</script>{% endblock %}

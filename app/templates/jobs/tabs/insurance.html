@@ -1,0 +1,72 @@
+<div class="split">
+  <div>
+    <div class="card">
+      <h2>Claim money</h2>
+      <table class="list">
+        <tr><td>Carrier's estimate (RCV)</td><td class="right">{{ job.rcv_cents|money if job.rcv_cents is not none else '—' }}</td></tr>
+        <tr><td>+ Approved supplements</td><td class="right">{{ job.supplements_approved_cents|money }}</td></tr>
+        <tr><td><b>Total claim</b></td><td class="right"><b>{{ job.claim_total_cents|money }}</b></td></tr>
+        <tr><td>− Homeowner's deductible</td><td class="right">{{ job.deductible_cents|money if job.deductible_cents is not none else '—' }}</td></tr>
+        <tr><td>− Insurance checks received</td><td class="right">{{ job.insurance_received_cents|money }}</td></tr>
+        <tr><td><b>Carrier still owes</b></td><td class="right"><b>{{ job.carrier_owes_cents|money if job.carrier_owes_cents is not none else '—' }}</b></td></tr>
+        {% if job.depreciation_cents is not none %}<tr><td class="muted">Recoverable depreciation (RCV − ACV)</td><td class="right muted">{{ job.depreciation_cents|money }}</td></tr>{% endif %}
+        {% if job.supplements_pending_cents %}<tr><td class="muted">Supplements waiting on the carrier</td><td class="right muted">{{ job.supplements_pending_cents|money }}</td></tr>{% endif %}
+      </table>
+      <p class="small muted" style="margin:8px 0 0">Record insurance checks as payments on an invoice with the method <b>Insurance check</b>.</p>
+    </div>
+
+    <div class="card flush">
+      <div style="padding:14px 16px 4px"><h2>Supplements</h2></div>
+      <table class="list">
+        {% for s in job.supplements %}
+        <tr><td><b>{{ s.description }}</b> <span class="badge {{ 'accepted' if s.status == 'approved' else ('declined' if s.status == 'denied' else 'partial') }}">{{ s.status }}</span>
+            <div class="small muted">Sent {{ s.submitted_on|d }}{% if s.decided_on %} · {{ s.status }} {{ s.decided_on|d }}{% endif %}{% if s.notes %} · {{ s.notes }}{% endif %}</div></td>
+          <td class="right nowrap">{{ s.requested_cents|money if s.requested_cents else '' }}{% if s.status == 'approved' %}<div class="small" style="color:var(--ok)">approved {{ s.approved_cents|money }}</div>{% endif %}</td>
+          <td class="right nowrap">
+            <form method="post" action="{{ url_for('money.supplement_update', sid=s.id) }}" class="inline">{{ csrf_field() }}
+              {% if s.status == 'pending' %}
+              <input type="text" name="approved" inputmode="decimal" placeholder="{{ '%.2f'|format((s.requested_cents or 0) / 100) }}" style="width:96px" title="Approved amount">
+              <button class="btn sm" name="action" value="approved">Approved</button>
+              <button class="btn sm" name="action" value="denied">Denied</button>
+              {% else %}<button class="btn sm link" name="action" value="pending">Reopen</button>{% endif %}
+              <button class="btn sm link danger" name="action" value="delete" onclick="return confirm('Remove this supplement?')">×</button>
+            </form></td></tr>
+        {% else %}<tr><td class="empty">No supplements.</td></tr>{% endfor %}
+      </table>
+      <form method="post" action="{{ url_for('money.supplement_add', jid=job.id) }}" style="padding:12px 16px;border-top:1px solid var(--line)">{{ csrf_field() }}
+        <div class="grid g3">
+          <div class="field" style="grid-column: span 2"><label>What's being supplemented</label><input type="text" name="description" placeholder="Drip edge, O&P, additional layer, code upgrade…" required></div>
+          <div class="field"><label>Amount requested</label><input type="text" name="requested" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="grid g2">
+          <div class="field"><label>Date sent</label><input type="date" name="submitted_on" value="{{ today }}"></div>
+          <div class="field"><label>Notes</label><input type="text" name="notes"></div>
+        </div>
+        <button class="btn primary">Add supplement</button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="cardhead"><h2>Claim</h2><a class="btn sm" href="{{ url_for('jobs.edit', jid=job.id) }}">Edit</a></div>
+      <dl class="kv">
+        <dt>Carrier</dt><dd>{{ job.insurance_carrier or '—' }}</dd>
+        <dt>Claim #</dt><dd>{{ job.claim_number or '—' }}</dd>
+        {% if job.policy_number %}<dt>Policy #</dt><dd>{{ job.policy_number }}</dd>{% endif %}
+        {% if job.date_of_loss %}<dt>Date of loss</dt><dd>{{ job.date_of_loss|d }}</dd>{% endif %}
+        <dt>Adjuster</dt><dd>{{ job.adjuster_name or '—' }}{% if job.adjuster_phone %}<br><a href="tel:{{ job.adjuster_phone|phone_link }}">{{ job.adjuster_phone }}</a>{% endif %}{% if job.adjuster_email %}<br><a href="mailto:{{ job.adjuster_email }}">{{ job.adjuster_email }}</a>{% endif %}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Claim numbers</h2>
+      <form method="post" action="{{ url_for('money.claim_save', jid=job.id) }}">{{ csrf_field() }}
+        <div class="field"><label>RCV (replacement cost on the carrier's estimate)</label><input type="text" name="rcv" inputmode="decimal" value="{{ cents_to_input(job.rcv_cents) }}" placeholder="0.00"></div>
+        <div class="field"><label>ACV (actual cash value / first check)</label><input type="text" name="acv" inputmode="decimal" value="{{ cents_to_input(job.acv_cents) }}" placeholder="0.00"></div>
+        <div class="field"><label>Deductible</label><input type="text" name="deductible" inputmode="decimal" value="{{ cents_to_input(job.deductible_cents) }}" placeholder="0.00"></div>
+        <div class="field"><label>Mortgage company (on the check)</label><input type="text" name="mortgage_company" value="{{ job.mortgage_company or '' }}"></div>
+        <button class="btn primary">Save</button>
+      </form>
+    </div>
+  </div>
+</div>

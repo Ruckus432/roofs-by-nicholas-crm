@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Customers</h1><div class="actions"><a class="btn primary" href="{{ url_for('customers.new') }}">+ Customer</a></div></div>
+<form class="filters"><input type="search" name="q" value="{{ q }}" placeholder="Search by name, phone, email or address" style="max-width:420px"></form>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Name</th><th class="hide-sm">Phone</th><th class="hide-sm">Email</th><th>Jobs</th></tr>
+    {% for c in customers %}
+    <tr class="click" data-href="{{ url_for('customers.show', cid=c.id) }}">
+      <td><b>{{ c.display_name }}</b><div class="small muted">{{ c.address_line }}</div></td>
+      <td class="hide-sm nowrap">{{ c.phone or '' }}</td>
+      <td class="hide-sm">{{ c.email or '' }}</td>
+      <td>{{ c.jobs|length }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="empty">{% if q %}No customers match “{{ q }}”.{% else %}No customers yet. <a href="{{ url_for('customers.new') }}">Add your first one.</a>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

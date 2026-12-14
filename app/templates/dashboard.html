@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, appt_icon %}
+{% from "_board.html" import board_tabs with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{{ board_tabs('dashboard.home', board) }}
+<div class="pagehead">
+  <h1 class="dash-title">{{ board_label ~ ' ' if board }}Dashboard</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('schedule.appt_new', back=request.full_path) }}">+ Appointment</a>
+    <a class="btn primary" href="{{ url_for('jobs.new') }}">+ New {{ 'inspection' if board == 'inspection' else 'lead' }}</a>
+  </div>
+</div>
+
+<div class="dash">
+  <div class="dash-main">
+    <!-- Current pipeline -->
+    <section class="panel dash-pipe">
+      <header>Current Pipeline</header>
+      <div class="pipe5">
+        {% for g in pipeline %}
+        <a href="{{ url_for('jobs.board', group=g.key, view='list', board=board or 'all') }}" class="pg" title="{{ g.stages }}">
+          <span class="ball" style="background:{{ g.color }}">{{ g.letter }}</span>
+          <span class="pl">{{ g.label }}</span>
+          <span class="pn" style="color:{{ g.color }}">{{ g.count }}</span>
+          <span class="pv">{{ g.value|money if g.value else '--' }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      <footer><span>{{ active_count }} active {{ board_label|lower ~ ' ' if board }}job{{ '' if active_count == 1 else 's' }}</span><a href="{{ url_for('jobs.board', board=board or 'all') }}">View all</a></footer>
+    </section>
+
+    <!-- Payments + quick add -->
+    <div class="grid g2 dash-quick">
+      <section class="panel">
+        <header>Payments</header>
+        <div class="panel-body quickrow">
+          <a class="btn primary" href="{{ url_for('invoices.index', status='open') }}">{{ icon('card') }} Take a payment</a>
+          <div class="qstats">
+            <div><span>Outstanding</span><b>{{ stats.outstanding|money }}</b></div>
+            <div><span>Collected this month</span><b>{{ stats.collected_month|money }}</b></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <header>Quick add</header>
+        <div class="panel-body quickrow">
+          <a class="btn" href="{{ url_for('customers.new') }}">{{ icon('user') }} Customer</a>
+          <a class="btn" href="{{ url_for('jobs.new') }}">{{ icon('plus') }} Lead / job</a>
+          <a class="btn" href="{{ url_for('schedule.tasks') }}">{{ icon('check') }} Task</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Action items -->
+    <section class="panel dash-actions">
+      <header>Action Items ({{ items_total }})</header>
+      <div class="tiles">
+        {% for it in items %}
+        <a class="tile {{ 'zero' if not it.count }}" href="{{ url_for('dashboard.action_list', key=it.key) }}">
+          <span class="tn">{{ it.count }}</span>
+          <span class="tl">{{ it.label }}</span>
+          <span class="ti" style="--c: {{ it.color }}">{% if it.icon|length == 1 %}<b>{{ it.icon }}</b>{% else %}{{ icon(it.icon) }}{% endif %}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="dash-side">
+    <!-- Today -->
+    <section class="panel dash-today">
+      <header>Today <a href="{{ url_for('schedule.appt_new', date=today.isoformat(), back=request.full_path) }}" title="Add" class="hplus">{{ icon('plus') }}</a></header>
+      <div class="panel-body">
+        {% for a in today_appts %}
+        <a class="today-item" href="{{ url_for('schedule.appt_edit', aid=a.id, back=request.full_path) }}">
+          <span class="sq" style="background:{{ a.color }}">{{ appt_icon(a.kind) }}</span>
+          <span><b>{{ a.job.customer.display_name if a.job else a.display_title }}</b>
+            <span class="small muted">{{ a.kind_label }} · {{ 'All day' if a.all_day else (a.start|time12 ~ (' – ' ~ a.end|time12 if a.end else '')) }}</span></span>
+        </a>
+        {% endfor %}
+        {% for t in my_tasks %}
+        <a class="today-item" href="{{ url_for('schedule.task_edit', tid=t.id, back=request.full_path) }}">
+          <span class="sq" style="background:{{ '#E03A3A' if t.is_overdue else '#6B7C93' }}">{{ icon('check') }}</span>
+          <span><b>{{ t.title }}</b><span class="small muted">{{ 'Overdue · ' if t.is_overdue }}Task{% if t.job %} · {{ t.job.customer.display_name }}{% endif %}</span></span>
+        </a>
+        {% endfor %}
+        {% if not today_appts and not my_tasks %}<p class="muted small" style="margin:4px 0">Nothing scheduled today.</p>{% endif %}
+        {% if upcoming %}
+        <div class="upnext">Coming up</div>
+        {% for a in upcoming %}
+        <a class="today-item small-item" href="{{ url_for('schedule.appt_edit', aid=a.id, back=request.full_path) }}">
+          <span class="sq sm" style="background:{{ a.color }}">{{ appt_icon(a.kind) }}</span>
+          <span><b>{{ a.job.customer.display_name if a.job else a.display_title }}</b>
+            <span class="small muted">{{ a.kind_label }} · {{ a.start.date()|daylabel }}{% if not a.all_day %} {{ a.start|time12 }}{% endif %}</span></span>
+        </a>
+        {% endfor %}
+        {% endif %}
+      </div>
+      <footer><span></span><a href="{{ url_for('schedule.calendar') }}">Calendar</a></footer>
+    </section>
+
+    <!-- Activity feed -->
+    <section class="panel dash-feed">
+      <header>Activity Feed</header>
+      <div class="afeed">
+        {% for e in feed %}
+        {% set j = e.job %}
+        {% set created = e.kind == 'note' and e.text == 'Job created' %}
+        {% set good = ('signed' in (e.text or '')) or ('to Approved' in (e.text or '')) or e.kind == 'payment' %}
+        {% set label = 'New lead' if created else {'note': 'Comment by', 'stage': 'Milestone changed', 'email': 'Email sent', 'estimate': 'Estimate',
+             'invoice': 'Invoice', 'payment': 'Payment received', 'file': 'Files added', 'task': 'Task', 'appointment': 'Scheduled',
+             'order': 'Order', 'cost': 'Job cost', 'insurance': 'Insurance', 'commission': 'Commission'}.get(e.kind, 'Update') %}
+        <div class="aitem {{ 'good' if good }}">
+          <span class="av" style="background:{{ (e.user.color if e.user and e.user.color else '#174666') }}">{{ (e.user.name.split(' ')[0][0] ~ (e.user.name.split(' ')[-1][0] if ' ' in e.user.name else '')) if e.user else '•' }}</span>
+          <div class="ab">
+            <div><span class="al">{{ 'Job approved' if good and 'Approved' in (e.text or '') else label }}{{ ':' }}</span>
+              {% if created %}{{ j.customer.display_name }}{% elif e.kind == 'note' and e.user %}{{ e.user.name }}{% elif e.user %}<span class="muted">{{ e.user.name.split(' ')[0] }}</span>{% endif %}</div>
+            <a href="{{ url_for('jobs.show', jid=j.id) }}" class="aj">{{ j.number }}: {{ j.customer.display_name }}</a>
+            {% if not created %}<div class="at">{{ e.text }}</div>{% else %}<div class="at">Source: {{ j.lead_source or j.customer.source or '—' }}</div>{% endif %}
+            {% if thumbs.get(e.id) %}<div class="athumbs">{% for p in thumbs[e.id] %}<a href="{{ url_for('jobs.show', jid=j.id, tab='photos') }}"><img src="{{ url_for('files.thumb', fid=p.id) }}" alt="" loading="lazy"></a>{% endfor %}</div>{% endif %}
+            <div class="when">{{ e.created_at|ago }}</div>
+          </div>
+        </div>
+        {% else %}<p class="muted small" style="padding:12px 16px">No activity yet. Start by adding a lead.</p>{% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

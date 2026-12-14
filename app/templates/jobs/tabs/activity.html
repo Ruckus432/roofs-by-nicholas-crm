@@ -1,0 +1,12 @@
+<div class="card" style="max-width:860px">
+  <h2>Activity &amp; notes</h2>
+  <form method="post" action="{{ url_for('jobs.note', jid=job.id) }}" style="display:flex;gap:8px;margin-bottom:10px">{{ csrf_field() }}
+    <input type="text" name="text" placeholder="Add a note (called homeowner, adjuster coming Tuesday…)" required>
+    <button class="btn primary">Add</button>
+  </form>
+  <ul class="feed">
+    {% for e in job.events %}
+    <li><span class="k {{ e.kind }}"></span>{{ e.text }}<div class="when">{{ e.created_at|ago }}{% if e.user %} · {{ e.user.name }}{% endif %}</div></li>
+    {% endfor %}
+  </ul>
+</div>

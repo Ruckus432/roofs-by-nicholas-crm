@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ inv.number }}{% endblock %}
+{% block content %}
+{% set job = inv.job %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<div class="pagehead"><div><h1>Invoice {{ inv.number }}</h1><div class="muted">{{ job.company.name }}{% if inv.estimate %} · from {{ inv.estimate.number }}{% endif %}</div></div></div>
+<form method="post">{{ csrf_field() }}
+  <div class="card">
+    <div class="field"><label>Invoice title</label><input type="text" name="title" value="{{ inv.title or '' }}"></div>
+    <div class="grid g2">
+      <div class="field"><label>Invoice date</label><input type="date" name="issue_date" value="{{ inv.issue_date or '' }}"></div>
+      <div class="field"><label>Due date</label><input type="date" name="due_date" value="{{ inv.due_date or '' }}"></div>
+    </div>
+  </div>
+
+  {% include "partials/items_editor.html" %}
+
+  <div class="card">
+    <div class="field"><label>Notes to customer</label><textarea name="notes" placeholder="Optional. Shown above the totals.">{{ inv.notes or '' }}</textarea></div>
+    <div class="field"><label>How to pay</label><textarea name="payment_instructions" rows="4">{{ inv.payment_instructions or '' }}</textarea>
+      <div class="hint">Defaults come from Settings → {{ job.company.name }}.</div></div>
+  </div>
+
+  <div class="formbar">
+    <button class="btn primary">Save &amp; preview</button>
+    <button class="btn" name="then" value="stay">Save</button>
+    <button class="btn red" name="then" value="email">Save &amp; email</button>
+    <a class="btn link" href="{{ url_for('invoices.show', iid=inv.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

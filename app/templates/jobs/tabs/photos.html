@@ -1,0 +1,42 @@
+{% set shown = job.photos|selectattr('category', 'equalto', album)|list if album else job.photos %}
+<div class="card" id="upload">
+  <form method="post" action="{{ url_for('files.upload', jid=job.id) }}" enctype="multipart/form-data" class="uploadbar" data-upload>{{ csrf_field() }}
+    <input type="hidden" name="kind" value="photo">
+    <label class="btn red filepick"><input type="file" name="files" accept="image/*" multiple hidden> 📷 Take or choose photos</label>
+    <select name="category" title="Album">{% for a in albums %}<option {{ 'selected' if a == (album or 'Before') }}>{{ a }}</option>{% endfor %}</select>
+    <input type="text" name="caption" placeholder="Caption (optional)" style="flex:1;min-width:160px">
+    <button class="btn primary" data-upload-btn>Upload</button>
+    <span class="small muted" data-upload-status></span>
+  </form>
+</div>
+
+<div class="filters">
+  <div class="seg">
+    <a href="{{ url_for('jobs.show', jid=job.id, tab='photos') }}" class="{{ 'on' if not album }}">All {{ job.photos|length }}</a>
+    {% for a in albums %}{% set n = job.photos|selectattr('category', 'equalto', a)|list|length %}{% if n %}
+    <a href="{{ url_for('jobs.show', jid=job.id, tab='photos', album=a) }}" class="{{ 'on' if album == a }}">{{ a }} {{ n }}</a>{% endif %}{% endfor %}
+  </div>
+  {% if shown %}
+  <a class="btn sm" href="{{ url_for('files.photo_report', jid=job.id, album=album) }}" target="_blank">Photo report PDF</a>
+  <a class="btn sm" href="{{ url_for('files.photos_zip', jid=job.id, album=album) }}">Download all</a>
+  {% endif %}
+</div>
+
+{% if shown %}
+<div class="thumbs">
+  {% for p in shown %}
+  <figure>
+    <a href="{{ url_for('files.view', fid=p.id) }}" data-lightbox="job" data-caption="{{ p.category }}{% if p.caption %} – {{ p.caption }}{% endif %} · {{ p.created_at|d }}"><img src="{{ url_for('files.thumb', fid=p.id) }}" loading="lazy" alt=""></a>
+    <figcaption>
+      <form method="post" action="{{ url_for('files.edit', fid=p.id) }}" data-autosave>{{ csrf_field() }}
+        <input type="text" name="caption" value="{{ p.caption or '' }}" placeholder="Add caption">
+        <select name="category">{% for a in albums %}<option {{ 'selected' if a == p.category }}>{{ a }}</option>{% endfor %}</select>
+      </form>
+      <form method="post" action="{{ url_for('files.delete', fid=p.id) }}" data-confirm="Delete this photo?">{{ csrf_field() }}<button class="x" title="Delete">×</button></form>
+    </figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">No photos{% if album %} in {{ album }}{% endif %} yet. On your phone, tap <b>Take or choose photos</b> to use the camera.</div>
+{% endif %}

@@ -1,0 +1,12 @@
+<div class="pagehead">
+  <h1>Calendar</h1>
+  <div class="actions"><a class="btn primary" href="{{ url_for('schedule.appt_new', back=request.full_path) }}">+ Appointment</a></div>
+</div>
+<div class="filters">
+  <div class="seg">
+    <a href="{{ url_for('schedule.calendar', view='month', user=who) }}" class="{{ 'on' if view != 'list' }}">Month</a>
+    <a href="{{ url_for('schedule.calendar', view='list', user=who) }}" class="{{ 'on' if view == 'list' }}">Upcoming</a>
+  </div>
+  <form><input type="hidden" name="view" value="{{ view }}">{% if first is defined %}<input type="hidden" name="month" value="{{ first.strftime('%Y-%m') }}">{% endif %}
+    <select name="user" onchange="this.form.submit()" style="width:auto"><option value="">Everyone</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if who == u.id }}>{{ u.name }}</option>{% endfor %}</select></form>
+</div>

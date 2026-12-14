@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Commissions{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Commissions</h1></div>
+<div class="filters">
+  <div class="seg">{% for k, l in [('open','Unpaid'),('pending','Pending'),('approved','Approved'),('paid','Paid'),('all','All')] %}<a href="{{ url_for('money.commissions', status=k, user=who) }}" class="{{ 'on' if status == k }}">{{ l }}</a>{% endfor %}</div>
+  <form><input type="hidden" name="status" value="{{ status }}"><select name="user" onchange="this.form.submit()" style="width:auto"><option value="">All reps</option>{% for u in reps %}<option value="{{ u.id }}" {{ 'selected' if who == u.id }}>{{ u.name }}</option>{% endfor %}</select></form>
+</div>
+{% if totals %}
+<div class="grid g3" style="margin-bottom:16px">
+  {% for rep, t in totals.items() %}
+  <div class="stat"><div class="l">{{ rep.name if rep else '—' }}</div><div class="n">{{ t.commission|money }}</div><div class="small muted">{{ t.count }} job{{ '' if t.count == 1 else 's' }} · {{ t.sold|money }} sold</div></div>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="card flush">
+  <table class="list">
+    <tr><th>Job</th><th class="hide-sm">Rep</th><th class="right hide-sm">Contract</th><th class="right hide-sm">Profit</th><th class="right">Commission</th><th>Status</th></tr>
+    {% for j in jobs %}
+    <tr>
+      <td><a href="{{ url_for('jobs.show', jid=j.id, tab='money') }}"><b>{{ j.customer.display_name }}</b></a><div class="small muted">{{ j.title }} · {{ j.stage.name }}</div></td>
+      <td class="hide-sm">{{ j.salesperson.name }}</td>
+      <td class="right hide-sm">{{ j.revenue_cents|money }}</td>
+      <td class="right hide-sm">{{ j.profit_cents|money }}</td>
+      <td class="right"><b>{{ j.commission_cents|money }}</b></td>
+      <td><form method="post" action="{{ url_for('money.commission_save', jid=j.id) }}">{{ csrf_field() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+        <select name="status" onchange="this.form.submit()" style="width:auto;padding:5px">{% for s in ['pending','approved','paid'] %}<option {{ 'selected' if j.commission_status == s }}>{{ s }}</option>{% endfor %}</select></form>
+        {% if j.commission_paid_on %}<div class="small muted">{{ j.commission_paid_on|d }}</div>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="empty">No commissions here. Set each rep's rate in Settings → Users, and pick the salesperson on each job.</td></tr>{% endfor %}
+  </table>
+</div>
+<p class="small muted">Commission = the rep's rate × the contract (or × gross profit, if that's how they're paid). Jobs show here once they have an accepted estimate or an invoice. You can override the amount on the job's “Invoices &amp; costs” tab.</p>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ o.number }}{% endblock %}
+{% block content %}
+{% set job = o.job %}
+<div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id, tab='orders') }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
+<div class="pagehead">
+  <div><h1>{{ o.label }} <span class="badge {{ o.status }}">{{ o.status }}</span></h1>
+    <div class="muted">{{ o.vendor.name if o.vendor else 'No supplier chosen' }}{% if o.needed_date %} · {{ 'delivery' if o.kind == 'material' else 'start' }} {{ o.needed_date|d }}{% endif %}{% if o.sent_at %} · emailed {{ o.sent_at|ago }}{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('orders.edit', oid=o.id) }}">Edit</a>
+    <a class="btn" href="{{ url_for('orders.pdf', oid=o.id, download=1) }}">Download PDF</a>
+    <a class="btn red" href="{{ url_for('orders.email', oid=o.id) }}">Email to {{ 'supplier' if o.kind == 'material' else 'crew' }}</a>
+  </div>
+</div>
+<div class="split">
+  <div class="preview-wrap"><iframe srcdoc="{{ preview }}" title="Order preview"></iframe></div>
+  <div>
+    <div class="card">
+      <h2>Status</h2>
+      <form method="post" action="{{ url_for('orders.status', oid=o.id) }}" class="stepper">{{ csrf_field() }}
+        {% for s in statuses %}<button name="status" value="{{ s }}" class="{{ 'cur' if o.status == s }}">{{ s|title }}</button>{% endfor %}
+      </form>
+      {% if o.kind == 'work' %}<p class="small muted" style="margin:8px 0 0">Marking it <b>Scheduled</b> puts the install day on the calendar.</p>{% endif %}
+    </div>
+    <div class="card">
+      <h2>{{ 'Supplier invoice' if o.kind == 'material' else 'Crew bill' }}</h2>
+      <p class="small muted" style="margin-top:-6px">Record what this actually cost so the job's profit is right.</p>
+      {% set recorded = job.costs|selectattr('order_id', 'equalto', o.id)|list %}
+      {% for c in recorded %}<div class="small">✓ {{ c.amount_cents|money }} on {{ c.cost_date|d }}{% if c.reference %} · #{{ c.reference }}{% endif %}</div>{% endfor %}
+      <form method="post" action="{{ url_for('orders.add_cost', oid=o.id) }}" style="margin-top:8px">{{ csrf_field() }}
+        <div class="grid g2">
+          <div class="field"><label>Amount</label><input type="text" name="amount" inputmode="decimal" placeholder="0.00" required></div>
+          <div class="field"><label>Invoice #</label><input type="text" name="reference"></div>
+        </div>
+        <button class="btn sm primary">Record cost</button>
+      </form>
+    </div>
+    {% if o.notes %}<div class="card"><h2>Internal notes</h2><div style="white-space:pre-wrap">{{ o.notes }}</div></div>{% endif %}
+    <form method="post" action="{{ url_for('orders.delete', oid=o.id) }}" data-confirm="Delete {{ o.label }}?">{{ csrf_field() }}<button class="btn sm danger">Delete order</button></form>
+  </div>
+</div>
+{% endblock %}

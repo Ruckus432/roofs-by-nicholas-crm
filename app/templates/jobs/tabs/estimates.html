@@ -1,0 +1,18 @@
+<div class="filters">
+  <form class="inline" method="post" action="{{ url_for('estimates.new') }}">{{ csrf_field() }}<input type="hidden" name="job_id" value="{{ job.id }}"><button class="btn primary">+ New estimate</button></form>
+</div>
+<div class="card flush">
+  <table class="list">
+    <tr><th>Estimate</th><th class="hide-sm">Date</th><th class="right">Total</th><th></th></tr>
+    {% for e in job.estimates %}
+    <tr class="click" data-href="{{ url_for('estimates.show', eid=e.id) }}">
+      <td><b>{{ e.number }}</b> <span class="badge {{ e.status }}">{{ e.status }}</span>
+        {% if e.is_signed %}<span class="badge accepted">✍ signed {{ e.signed_at|d }}</span>{% endif %}
+        <div class="small muted">{{ e.title or job.title }}</div></td>
+      <td class="hide-sm nowrap">{{ e.issue_date|d }}</td>
+      <td class="right"><b>{{ e.total_cents|money }}</b></td>
+      <td class="right nowrap">{% if not e.is_signed %}<a class="btn sm red" href="{{ url_for('sign.start', eid=e.id) }}">Sign now</a>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="empty">No estimates yet.</td></tr>{% endfor %}
+  </table>
+</div>
