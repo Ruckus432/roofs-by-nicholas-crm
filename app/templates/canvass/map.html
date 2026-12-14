@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#174666">
+<title>Canvass – Roofs by Nicholas CRM</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #1d2a35; }
+  #map { position: fixed; inset: 0; }
+  .top { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background: #174666; color: #fff;
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px; display: flex; align-items: center; gap: 8px; }
+  .top a, .top button { color: #fff; text-decoration: none; background: rgba(255,255,255,.14); border: 0; font: inherit; font-size: 14px;
+    font-weight: 600; padding: 7px 11px; border-radius: 8px; white-space: nowrap; }
+  .top .t { flex: 1; min-width: 0; font-size: 13px; line-height: 1.2; }
+  .top .t b { display: block; font-size: 15px; }
+  .legend { position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 0; right: 0; z-index: 999; display: flex; gap: 6px;
+    overflow-x: auto; padding: 8px 10px; scrollbar-width: none; }
+  .legend::-webkit-scrollbar { display: none; }
+  .legend button { flex: none; border: 0; border-radius: 99px; padding: 5px 10px 5px 8px; font: inherit; font-size: 12px; font-weight: 600;
+    background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); display: flex; align-items: center; gap: 5px; color: #1d2a35; }
+  .legend button.off { opacity: .45; }
+  .legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .fab { position: fixed; right: 12px; z-index: 999; border: 0; border-radius: 99px; font: inherit; font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  #knockHere { bottom: calc(22px + env(safe-area-inset-bottom)); left: 12px; right: 76px; background: #D41A0A; color: #fff; padding: 15px; font-size: 16px; }
+  #locate { bottom: calc(22px + env(safe-area-inset-bottom)); width: 52px; height: 52px; background: #fff; color: #174666; font-size: 20px; }
+  #layers { bottom: calc(84px + env(safe-area-inset-bottom)); width: 52px; height: 52px; background: #fff; color: #174666; font-size: 12px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 1200;
+    background: #1d2a35; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 14px; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; background: #fff; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 20px rgba(0,0,0,.25); padding: 8px 14px calc(16px + env(safe-area-inset-bottom)); max-height: 82vh; overflow-y: auto;
+    transform: translateY(105%); transition: transform .2s; }
+  .sheet.open { transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: #cdd6de; margin: 2px auto 10px; }
+  .sheet h3 { margin: 0 0 2px; font-size: 18px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 10px; }
+  .statuses { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .statuses button { border: 2px solid transparent; border-radius: 10px; padding: 12px 8px; font: inherit; font-weight: 700; color: #fff; text-align: left; }
+  .statuses button.cur { border-color: #1d2a35; box-shadow: inset 0 0 0 2px #fff; }
+  .statuses button.lt { color: #1d2a35; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid #c9d3dc; border-radius: 8px; background: #fff; }
+  textarea { min-height: 60px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: #555; margin: 8px 0 3px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { display: inline-block; border: 0; border-radius: 10px; padding: 12px 16px; font: inherit; font-weight: 700; text-align: center; text-decoration: none; }
+  .btn.red { background: #D41A0A; color: #fff; } .btn.navy { background: #174666; color: #fff; } .btn.light { background: #EAF0F5; color: #174666; }
+  .btn.block { display: block; width: 100%; margin-top: 10px; }
+  .hist { margin-top: 12px; border-top: 1px solid #e3e8ed; padding-top: 8px; font-size: 13px; }
+  .hist div { padding: 4px 0; color: #444; } .hist b { color: #1d2a35; }
+  .rep { background: #fff; border: 3px solid; border-radius: 99px; padding: 1px 7px; font-size: 11px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3); transform: translate(-50%, -50%); position: absolute; }
+  .me { width: 18px; height: 18px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.25); }
+  .leaflet-top.leaflet-left { top: calc(100px + env(safe-area-inset-top)); }
+  .hidden { display: none !important; }
+</style>
+</head><body>
+<div class="top">
+  {% if not current_user.is_canvasser %}<a href="{{ url_for('dashboard.home') }}">‹ CRM</a>{% endif %}
+  <div class="t"><b>Canvassing</b><span id="tally">Today: {{ mine_today }} door{{ 's' if mine_today != 1 }} · {{ leads_today }} lead{{ 's' if leads_today != 1 }}</span></div>
+  <a href="{{ url_for('canvass.mine') }}">My leads</a>
+  {% if current_user.is_admin %}<a href="{{ url_for('canvass.manage') }}">Manage</a>{% endif %}
+</div>
+<div class="legend" id="legend">
+  {% for k, label, color, short in statuses %}<button type="button" data-st="{{ k }}"><i style="background:{{ color }}"></i>{{ label }}</button>{% endfor %}
+</div>
+<div id="map"></div>
+<button class="fab" id="layers" type="button">Sat</button>
+<button class="fab" id="locate" type="button" aria-label="Center on me">◎</button>
+<button class="fab" id="knockHere" type="button">Knock this door</button>
+<div class="toast" id="toast"></div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div id="doorView">
+    <h3 id="dAddr">Door</h3>
+    <div class="sub" id="dSub"></div>
+    <div id="addrEdit">
+      <div class="row2"><div><label>Street address</label><input id="fStreet" autocomplete="off"></div>
+        <div><label>City</label><input id="fCity" autocomplete="off"></div></div>
+    </div>
+    <div class="statuses" id="statusBtns">
+      {% for k, label, color, short in statuses %}<button type="button" data-status="{{ k }}" class="{{ 'lt' if k in ('not_home', 'renter') }}" style="background:{{ color }}">{{ label }}</button>{% endfor %}
+    </div>
+    <div id="comeBackWrap" class="hidden"><label>Come back when</label><input type="datetime-local" id="fComeBack"></div>
+    <label>Homeowner name (if you got it)</label><input id="fOwner" autocomplete="off">
+    <label>Notes</label><textarea id="fNotes" placeholder="Hail on the north slope, dog in the yard…"></textarea>
+    <button class="btn red block" id="saveKnock" type="button">Save knock</button>
+    <button class="btn navy block" id="toLead" type="button">Set appointment / make lead</button>
+    <a class="btn light block hidden" id="openJob" href="#">Open the job</a>
+    <div class="hist" id="hist"></div>
+  </div>
+  <form id="leadView" class="hidden" autocomplete="off">
+    <h3>New lead</h3>
+    <div class="sub" id="lAddr"></div>
+    <div class="row2"><div><label>First name</label><input name="first_name" required></div><div><label>Last name</label><input name="last_name"></div></div>
+    <div class="row2"><div><label>Phone</label><input name="phone" type="tel"></div><div><label>Email</label><input name="email" type="email"></div></div>
+    <div class="row2">
+      <div><label>Type</label><select name="board"><option value="insurance">Insurance</option><option value="retail">Retail</option><option value="inspection">Inspection only</option></select></div>
+      <div><label>Company</label><select name="company_id">{% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    </div>
+    <label>Inspection appointment</label><input type="datetime-local" name="appointment">
+    <label>Salesperson for the appointment</label>
+    <select name="salesperson_id"><option value="">Office will assign</option>{% for u in sales %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+    <label>Notes</label><textarea name="notes" placeholder="What they told you at the door"></textarea>
+    <button class="btn red block" type="submit">Save lead</button>
+    <button class="btn light block" type="button" id="backToDoor">Back</button>
+  </form>
+</div>
+
+<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script>
+<script>
+(function () {
+  const CSRF = "{{ csrf_token() }}";
+  const URLS = { data: "{{ url_for('canvass.data') }}", knock: "{{ url_for('canvass.knock') }}", ping: "{{ url_for('canvass.ping') }}",
+                 door: "{{ url_for('canvass.door_history', did=0) }}".replace(/0$/, ''), lead: "{{ url_for('canvass.make_lead', did=0) }}" };
+  const STAFF = {{ 'false' if current_user.is_canvasser else 'true' }};
+  const COLORS = { {% for k, label, color, short in statuses %}"{{ k }}": "{{ color }}",{% endfor %} };
+  const LABELS = { {% for k, label, color, short in statuses %}"{{ k }}": "{{ label }}",{% endfor %} };
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- map
+  const saved = JSON.parse(localStorage.getItem('canvassView') || 'null');
+  const map = L.map('map', { zoomControl: false, attributionControl: true }).setView(saved ? saved.c : [31.9973, -102.0779], saved ? saved.z : 16);
+  L.control.zoom({ position: 'topleft' }).addTo(map);
+  const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                          { maxZoom: 19, attribution: 'Imagery © Esri' });
+  let useSat = localStorage.getItem('canvassSat') === '1';
+  (useSat ? sat : streets).addTo(map);
+  $('layers').textContent = useSat ? 'Map' : 'Sat';
+  $('layers').onclick = () => {
+    useSat = !useSat; localStorage.setItem('canvassSat', useSat ? '1' : '0');
+    map.removeLayer(useSat ? streets : sat); (useSat ? sat : streets).addTo(map);
+    $('layers').textContent = useSat ? 'Map' : 'Sat';
+  };
+  map.on('moveend', () => {
+    localStorage.setItem('canvassView', JSON.stringify({ c: map.getCenter(), z: map.getZoom() }));
+    load();
+  });
+
+  const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2200); };
+
+  // ---------- doors
+  const doorLayer = L.layerGroup().addTo(map), terrLayer = L.layerGroup().addTo(map), repLayer = L.layerGroup().addTo(map);
+  const markers = {};
+  const hidden = new Set(JSON.parse(localStorage.getItem('canvassHidden') || '[]'));
+  document.querySelectorAll('#legend [data-st]').forEach((b) => {
+    b.classList.toggle('off', hidden.has(b.dataset.st));
+    b.onclick = () => {
+      hidden.has(b.dataset.st) ? hidden.delete(b.dataset.st) : hidden.add(b.dataset.st);
+      localStorage.setItem('canvassHidden', JSON.stringify([...hidden]));
+      b.classList.toggle('off'); redraw();
+    };
+  });
+  let doors = {};
+  function drawDoor(d) {
+    if (markers[d.id]) { doorLayer.removeLayer(markers[d.id]); delete markers[d.id]; }
+    if (hidden.has(d.status)) return;
+    const m = L.circleMarker([d.lat, d.lng], { radius: 9, color: '#fff', weight: 2, fillColor: d.color, fillOpacity: 1 });
+    m.on('click', (e) => { L.DomEvent.stop(e); openDoor(d); });
+    m.addTo(doorLayer); markers[d.id] = m;
+  }
+  function redraw() { doorLayer.clearLayers(); Object.keys(markers).forEach((k) => delete markers[k]); Object.values(doors).forEach(drawDoor); }
+  let loading = null;
+  async function load() {
+    const b = map.getBounds();
+    const q = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map((x) => x.toFixed(6)).join(',');
+    if (loading) loading.abort();
+    loading = new AbortController();
+    try {
+      const r = await fetch(`${URLS.data}?bounds=${q}`, { signal: loading.signal });
+      const j = await r.json();
+      j.doors.forEach((d) => { doors[d.id] = d; });
+      redraw();
+      terrLayer.clearLayers();
+      j.territories.forEach((t) => { if (t.points.length > 2) L.polygon(t.points, { color: t.color, weight: 2, fillOpacity: .07, interactive: false }).addTo(terrLayer)
+        .bindTooltip(t.name, { permanent: false }); });
+      if (j.reps) drawReps(j.reps);
+    } catch (e) { /* aborted or offline */ }
+  }
+  function drawReps(reps) {
+    repLayer.clearLayers();
+    reps.forEach((r) => {
+      if (r.id === {{ current_user.id }}) return;
+      const age = r.minutes < 2 ? 'now' : r.minutes < 60 ? `${r.minutes}m` : `${Math.floor(r.minutes / 60)}h`;
+      L.marker([r.lat, r.lng], { interactive: false, icon: L.divIcon({ className: '', iconSize: null,
+        html: `<div class="rep" style="border-color:${r.color};opacity:${r.minutes > 30 ? .5 : 1}">${r.user.split(' ')[0]} · ${age}</div>` }) }).addTo(repLayer);
+    });
+  }
+  if (STAFF) setInterval(load, 30000);
+
+  // ---------- my location
+  let me = null, meMarker = null, follow = !saved;
+  function onPos(p) {
+    me = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+    if (!meMarker) meMarker = L.marker([me.lat, me.lng], { interactive: false, zIndexOffset: 1000,
+      icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+    else meMarker.setLatLng([me.lat, me.lng]);
+    if (follow) { map.setView([me.lat, me.lng], Math.max(map.getZoom(), 18)); follow = false; }
+  }
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(onPos, () => { $('knockHere').textContent = 'Tap a house on the map'; },
+                                        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  }
+  function sendPing() {
+    if (!me || document.hidden) return;
+    const fd = new FormData(); fd.append('_csrf', CSRF); fd.append('lat', me.lat); fd.append('lng', me.lng); fd.append('accuracy', me.acc);
+    fetch(URLS.ping, { method: 'POST', body: fd }).catch(() => {});
+  }
+  setInterval(sendPing, 60000); setTimeout(sendPing, 5000);
+  $('locate').onclick = () => { if (me) map.setView([me.lat, me.lng], 19); else toast('Waiting for your location…'); };
+
+  // ---------- sheet
+  let cur = null;  // {id?, lat, lng, ...}
+  let chosen = null;
+  const sheet = $('sheet');
+  function openSheet() { sheet.classList.add('open'); }
+  function closeSheet() { sheet.classList.remove('open'); cur = null; if (tmp) { map.removeLayer(tmp); tmp = null; } }
+  map.on('click', (e) => { if (sheet.classList.contains('open')) { closeSheet(); return; } newDoor(e.latlng.lat, e.latlng.lng); });
+  let tmp = null;
+
+  async function reverse(lat, lng) {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lng}`,
+                            { headers: { 'Accept-Language': 'en' } });
+      const a = (await r.json()).address || {};
+      return { street: [a.house_number, a.road].filter(Boolean).join(' '), city: a.city || a.town || a.village || a.hamlet || '',
+               state: a.state === 'Texas' ? 'TX' : (a.state || ''), zip: a.postcode || '' };
+    } catch (e) { return {}; }
+  }
+  function nearest(lat, lng) {
+    let best = null, bd = 1e9;
+    Object.values(doors).forEach((d) => {
+      const dist = map.distance([lat, lng], [d.lat, d.lng]);
+      if (dist < bd) { bd = dist; best = d; }
+    });
+    return bd <= 12 ? best : null;
+  }
+  async function newDoor(lat, lng) {
+    const existing = nearest(lat, lng);
+    if (existing) { openDoor(existing); return; }
+    cur = { id: null, lat, lng };
+    if (tmp) map.removeLayer(tmp);
+    tmp = L.circleMarker([lat, lng], { radius: 10, color: '#174666', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(map);
+    showDoor({ address: 'New door', knocks: 0 });
+    $('fStreet').value = ''; $('fCity').value = '';
+    $('addrEdit').classList.remove('hidden');
+    $('dAddr').textContent = 'Finding the address…';
+    openSheet();
+    const mine = cur;
+    mine.addrP = reverse(lat, lng);
+    const a = await mine.addrP;
+    if (cur === mine) {
+      Object.assign(cur, a);
+      $('fStreet').value = a.street || ''; $('fCity').value = a.city || '';
+      $('dAddr').textContent = a.street || 'New door';
+    }
+  }
+  function showDoor(d) {
+    $('leadView').classList.add('hidden'); $('doorView').classList.remove('hidden');
+    $('dAddr').textContent = d.address;
+    $('dSub').textContent = d.knocks ? `${LABELS[d.status]} · knocked ${d.knocks}× · last by ${d.by || '—'} ${d.last ? ago(d.last) : ''}` : 'Not knocked yet';
+    chosen = null;
+    document.querySelectorAll('#statusBtns button').forEach((b) => b.classList.toggle('cur', b.dataset.status === d.status));
+    $('comeBackWrap').classList.toggle('hidden', d.status !== 'come_back');
+    $('fComeBack').value = d.come_back ? d.come_back.slice(0, 16) : '';
+    $('fOwner').value = d.owner || ''; $('fNotes').value = '';
+    $('fNotes').placeholder = d.notes ? `Last note: ${d.notes}` : 'Hail on the north slope, dog in the yard…';
+    $('toLead').classList.toggle('hidden', !!d.has_job);
+    $('openJob').classList.toggle('hidden', !d.job_url); if (d.job_url) $('openJob').href = d.job_url;
+    $('hist').innerHTML = '';
+  }
+  async function openDoor(d) {
+    if (tmp) { map.removeLayer(tmp); tmp = null; }
+    cur = d; showDoor(d);
+    $('addrEdit').classList.toggle('hidden', !!d.street);
+    $('fStreet').value = d.street || ''; $('fCity').value = d.city || '';
+    openSheet();
+    try {
+      const j = await (await fetch(URLS.door + d.id)).json();
+      $('hist').innerHTML = j.knocks.map((k) => `<div><b>${k.status}</b> · ${esc(k.by)} · ${ago(k.when)}${k.notes ? ` — ${esc(k.notes)}` : ''}</div>`).join('');
+    } catch (e) { /* offline */ }
+  }
+  function ago(iso) {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
+    if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  document.querySelectorAll('#statusBtns button').forEach((b) => b.onclick = () => {
+    chosen = b.dataset.status;
+    document.querySelectorAll('#statusBtns button').forEach((x) => x.classList.toggle('cur', x === b));
+    $('comeBackWrap').classList.toggle('hidden', chosen !== 'come_back');
+    if (chosen === 'appointment' || chosen === 'lead') { if (!cur.has_job) goLead(); }
+    else if (chosen !== 'come_back' && !$('fNotes').value && !$('fOwner').value.trim()) saveKnock();  // one tap for the common case
+  });
+
+  // knocks that couldn't be sent (no signal) wait here and retry
+  const queue = JSON.parse(localStorage.getItem('canvassQueue') || '[]');
+  const saveQueue = () => localStorage.setItem('canvassQueue', JSON.stringify(queue));
+  async function flush() {
+    while (queue.length) {
+      const item = queue[0];
+      const fd = new FormData(); Object.entries(item).forEach(([k, v]) => fd.append(k, v)); fd.set('_csrf', CSRF);
+      try {
+        const r = await fetch(URLS.knock, { method: 'POST', body: fd });
+        if (!r.ok && r.status !== 400) throw new Error('server');
+        if (r.ok) { const j = await r.json(); doors[j.door.id] = j.door; drawDoor(j.door); }
+        queue.shift(); saveQueue();
+      } catch (e) { return; }
+    }
+  }
+  setInterval(flush, 20000); window.addEventListener('online', flush); flush();
+
+  function knockPayload() {
+    const p = { status: chosen, notes: $('fNotes').value.trim(), owner_name: $('fOwner').value.trim(),
+                street: $('fStreet').value.trim(), city: $('fCity').value.trim(), state: cur.state || '', zip: cur.zip || '' };
+    if (cur.id) p.door_id = cur.id; else { p.lat = cur.lat; p.lng = cur.lng; }
+    if (chosen === 'come_back' && $('fComeBack').value) p.come_back_at = $('fComeBack').value;
+    if (me) { p.rep_lat = me.lat; p.rep_lng = me.lng; }
+    return p;
+  }
+  let knocksToday = {{ mine_today }}, leadsToday = {{ leads_today }};
+  const tally = () => { $('tally').textContent = `Today: ${knocksToday} door${knocksToday === 1 ? '' : 's'} · ${leadsToday} lead${leadsToday === 1 ? '' : 's'}`; };
+  async function saveKnock() {
+    if (!chosen) { toast('Pick what happened at the door'); return; }
+    if (cur && cur.addrP && !$('fStreet').value) {  // give the address lookup a moment to finish
+      const a = await Promise.race([cur.addrP, new Promise((r) => setTimeout(() => r({}), 3000))]);
+      if (a.street) { $('fStreet').value = a.street; $('fCity').value = a.city || ''; Object.assign(cur, a); }
+    }
+    const p = knockPayload();
+    const fd = new FormData(); fd.append('_csrf', CSRF); Object.entries(p).forEach(([k, v]) => fd.append(k, v));
+    knocksToday++; tally();
+    closeSheet();
+    try {
+      const r = await fetch(URLS.knock, { method: 'POST', body: fd });
+      if (!r.ok) throw new Error('server');
+      const j = await r.json(); doors[j.door.id] = j.door; drawDoor(j.door);
+      toast(`Saved: ${LABELS[p.status]}`);
+    } catch (e) {
+      queue.push(p); saveQueue();
+      // show it on the map now; it syncs when there's signal
+      const tempId = 'q' + Date.now();
+      drawDoor({ id: tempId, lat: p.lat || cur?.lat || doors[p.door_id]?.lat, lng: p.lng || doors[p.door_id]?.lng, status: p.status, color: COLORS[p.status] });
+      toast('No signal. Saved on this phone; it will sync.');
+    }
+  }
+  $('saveKnock').onclick = saveKnock;
+
+  // ---------- knock where I'm standing
+  $('knockHere').onclick = () => {
+    if (!me) { toast('Tap the house on the map'); return; }
+    newDoor(me.lat, me.lng);
+  };
+
+  // ---------- lead
+  function goLead() {
+    $('doorView').classList.add('hidden'); $('leadView').classList.remove('hidden');
+    $('lAddr').textContent = [$('fStreet').value, $('fCity').value].filter(Boolean).join(', ') || 'This door';
+    const own = ($('fOwner').value || '').trim().split(/\s+/);
+    const f = $('leadView');
+    if (own[0] && !f.first_name.value) { f.first_name.value = own[0]; f.last_name.value = own.slice(1).join(' '); }
+    if (!f.notes.value) f.notes.value = $('fNotes').value;
+    f.first_name.focus();
+  }
+  $('toLead').onclick = goLead;
+  $('backToDoor').onclick = () => { $('leadView').classList.add('hidden'); $('doorView').classList.remove('hidden'); };
+  $('leadView').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('[type=submit]');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      let id = cur.id;
+      if (!id) {  // save the door first
+        chosen = 'lead';
+        const fd = new FormData(); fd.append('_csrf', CSRF); Object.entries(knockPayload()).forEach(([k, v]) => fd.append(k, v));
+        const r = await fetch(URLS.knock, { method: 'POST', body: fd });
+        id = (await r.json()).door.id;
+      }
+      const fd = new FormData(f); fd.append('_csrf', CSRF);
+      const r = await fetch(URLS.lead.replace(/0\/lead$/, `${id}/lead`), { method: 'POST', body: fd });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Could not save');
+      doors[j.door.id] = j.door; drawDoor(j.door);
+      leadsToday++; knocksToday++; tally();
+      f.reset(); closeSheet();
+      toast(j.door.status === 'appointment' ? 'Appointment set. Nice work!' : 'Lead saved');
+    } catch (err) {
+      toast(err.message === 'Failed to fetch' ? 'No signal. Leads need signal to save; try again in a moment.' : err.message);
+    } finally { btn.disabled = false; btn.textContent = 'Save lead'; }
+  });
+
+  load();
+})();
+</script>
+</body></html>

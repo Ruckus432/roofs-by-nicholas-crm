@@ -121,6 +121,10 @@ class User(UserMixin, db.Model):
         return self.role == "admin"
 
     @property
+    def is_canvasser(self):
+        return self.role == "canvasser"
+
+    @property
     def is_active(self):
         return bool(self.active)
 
@@ -339,7 +343,10 @@ class Job(db.Model):
     mortgage_company = db.Column(db.String(120))
 
     salesperson_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    canvasser_id = db.Column(db.Integer, db.ForeignKey("user.id"))  # who knocked the door
     lead_source = db.Column(db.String(80))
+    lat = db.Column(db.Float)
+    lng = db.Column(db.Float)
     commission_status = db.Column(db.String(12), default="pending")  # pending / approved / paid
     commission_override_cents = db.Column(db.Integer)
     commission_paid_on = db.Column(db.Date)
@@ -359,6 +366,7 @@ class Job(db.Model):
     invoices = db.relationship("Invoice", back_populates="job", order_by="Invoice.created_at.desc()",
                                cascade="all, delete-orphan")
     salesperson = db.relationship("User", foreign_keys=[salesperson_id])
+    canvasser = db.relationship("User", foreign_keys=[canvasser_id])
     files = db.relationship("JobFile", back_populates="job", order_by="JobFile.created_at.desc()",
                             cascade="all, delete-orphan")
     tasks = db.relationship("Task", back_populates="job", order_by="Task.due_date",
@@ -1072,6 +1080,114 @@ class Contract(db.Model):
     @property
     def initial_count(self):
         return sum(1 for b in self.blocks if b[0] == "i")
+
+
+# ---------------------------------------------------------------- canvassing
+DOOR_STATUSES = [
+    # key, label, color, short
+    ("not_home", "Not home", "#F2B705", "NH"),
+    ("come_back", "Come back", "#F07D1A", "CB"),
+    ("not_interested", "Not interested", "#8a97a2", "NI"),
+    ("appointment", "Appointment set", "#3BAA35", "AP"),
+    ("lead", "Lead (no appt yet)", "#1CA3DE", "LD"),
+    ("customer", "Customer", "#174666", "CU"),
+    ("renter", "Renter", "#b5c0c9", "RN"),
+    ("do_not_knock", "Do not knock", "#D41A0A", "DK"),
+]
+DOOR_STATUS_LABELS = {k: l for k, l, _, _ in DOOR_STATUSES}
+DOOR_STATUS_COLORS = {k: c for k, _, c, _ in DOOR_STATUSES}
+
+
+class Territory(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    color = db.Column(db.String(9), default="#1CA3DE")
+    polygon = db.Column(db.Text)  # JSON list of [lat, lng]
+    user_ids = db.Column(db.String(200))  # comma-separated reps assigned
+    notes = db.Column(db.Text)
+    active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    @property
+    def points(self):
+        import json
+        try:
+            return json.loads(self.polygon or "[]")
+        except ValueError:
+            return []
+
+    @property
+    def assigned_ids(self):
+        return [int(x) for x in (self.user_ids or "").split(",") if x.strip().isdigit()]
+
+    def contains(self, lat, lng):
+        """Point-in-polygon (ray casting)."""
+        pts = self.points
+        inside = False
+        j = len(pts) - 1
+        for i in range(len(pts)):
+            yi, xi = pts[i]
+            yj, xj = pts[j]
+            if ((yi > lat) != (yj > lat)) and (lng < (xj - xi) * (lat - yi) / ((yj - yi) or 1e-12) + xi):
+                inside = not inside
+            j = i
+        return inside
+
+
+class Door(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    lat = db.Column(db.Float, nullable=False)
+    lng = db.Column(db.Float, nullable=False)
+    street = db.Column(db.String(160))
+    city = db.Column(db.String(80))
+    state = db.Column(db.String(20))
+    zip = db.Column(db.String(12))
+    owner_name = db.Column(db.String(120))
+    status = db.Column(db.String(20), default="not_home")
+    notes = db.Column(db.Text)
+    come_back_at = db.Column(db.DateTime)
+    knock_count = db.Column(db.Integer, default=0)
+    last_knocked_at = db.Column(db.DateTime)
+    last_user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    territory_id = db.Column(db.Integer, db.ForeignKey("territory.id"))
+    job_id = db.Column(db.Integer, db.ForeignKey("job.id"))
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    last_user = db.relationship("User")
+    territory = db.relationship("Territory")
+    job = db.relationship("Job")
+    knocks = db.relationship("Knock", back_populates="door", order_by="Knock.created_at.desc()",
+                             cascade="all, delete-orphan")
+
+    @property
+    def address(self):
+        return ", ".join(p for p in [self.street, self.city] if p) or f"{self.lat:.5f}, {self.lng:.5f}"
+
+
+class Knock(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    door_id = db.Column(db.Integer, db.ForeignKey("door.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    status = db.Column(db.String(20))
+    notes = db.Column(db.Text)
+    rep_lat = db.Column(db.Float)
+    rep_lng = db.Column(db.Float)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    door = db.relationship("Door", back_populates="knocks")
+    user = db.relationship("User")
+
+
+class RepPing(db.Model):
+    """Where a rep's phone was, while the canvassing screen is open. Kept for 7 days."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    lat = db.Column(db.Float, nullable=False)
+    lng = db.Column(db.Float, nullable=False)
+    accuracy = db.Column(db.Float)
+    created_at = db.Column(db.DateTime, default=utcnow, index=True)
+
+    user = db.relationship("User")
 
 
 # ---------------------------------------------------------------- numbering

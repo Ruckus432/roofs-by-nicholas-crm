@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My canvassing{% endblock %}
+{% block content %}
+<div class="pagehead" style="align-items:center">
+  <h1 style="margin:0">My canvassing</h1>
+  <div class="actions"><a class="btn primary" href="{{ url_for('canvass.map_view') }}">Open the map</a></div>
+</div>
+<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px">
+  <div class="card" style="margin:0"><div class="small muted">Doors today</div><div style="font-size:26px;font-weight:700">{{ knocks_today }}</div></div>
+  <div class="card" style="margin:0"><div class="small muted">Doors this week</div><div style="font-size:26px;font-weight:700">{{ week }}</div></div>
+  <div class="card" style="margin:0"><div class="small muted">Leads all time</div><div style="font-size:26px;font-weight:700">{{ jobs|length }}</div></div>
+</div>
+{% if by_status %}
+<div class="card">
+  <h2>Today</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    {% for k, n in by_status.items() %}<span class="badge" style="background:{{ colors[k] }};color:#fff">{{ labels[k] }}: {{ n }}</span>{% endfor %}
+  </div>
+</div>
+{% endif %}
+<div class="card">
+  <h2>Leads I set</h2>
+  {% if jobs %}
+  <table class="list">
+    {% for j in jobs %}
+    <tr>
+      <td><b>{{ j.customer.display_name }}</b><div class="small muted">{{ j.address_line }}</div></td>
+      <td class="small">{% set appt = j.appointments|selectattr('kind', 'equalto', 'inspection')|first %}{% if appt %}Inspection {{ appt.start|d }} {{ appt.start|time12 }}{% endif %}</td>
+      <td class="right"><span class="badge">{{ j.stage.name if j.stage }}</span><div class="small muted">{{ j.created_at|ago }}</div></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No leads yet. Set your first one from the map.</p>{% endif %}
+</div>
+{% endblock %}

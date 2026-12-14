@@ -48,17 +48,19 @@
 
 <div class="card" id="users">
   <h2>Users</h2>
-  <p class="small muted" style="margin-top:-4px">Staff can manage customers, jobs, estimates and invoices. Admins can also change Settings and delete records.</p>
+  <p class="small muted" style="margin-top:-4px">Staff can manage customers, jobs, estimates and invoices. Admins can also change Settings and delete records. Canvassers only see the door-knocking map and the leads they've set.</p>
   <table class="list">
     {% for u in users %}
     <tr>
       <td><b>{{ u.name }}</b> {% if not u.active %}<span class="badge void">inactive</span>{% endif %}{% if u.is_sales %} <span class="badge">Sales</span>{% endif %}
-        <div class="small muted">{{ u.email }} · {{ 'Admin' if u.is_admin else 'Staff' }}{% if u.commission_rate %} · {{ u.commission_rate|qty }}% of {{ 'gross profit' if u.commission_basis == 'profit' else 'contract' }}{% endif %}</div></td>
+        <div class="small muted">{{ u.email }} · {{ 'Admin' if u.is_admin else ('Canvasser' if u.is_canvasser else 'Staff') }}{% if u.commission_rate %} · {{ u.commission_rate|qty }}% of {{ 'gross profit' if u.commission_basis == 'profit' else 'contract' }}{% endif %}</div></td>
       <td class="right">
         {% if u.id != current_user.id %}
         <form class="inline" method="post" action="{{ url_for('settings.user_update', uid=u.id) }}">{{ csrf_field() }}
           {% if u.active %}<button class="btn sm" name="action" value="deactivate">Deactivate</button>{% else %}<button class="btn sm" name="action" value="activate">Reactivate</button>{% endif %}
-          {% if u.is_admin %}<button class="btn sm" name="action" value="staff">Make staff</button>{% else %}<button class="btn sm" name="action" value="admin">Make admin</button>{% endif %}
+          {% if not u.is_admin %}<button class="btn sm" name="action" value="admin">Make admin</button>{% endif %}
+          {% if u.is_admin or u.is_canvasser %}<button class="btn sm" name="action" value="staff">Make staff</button>{% endif %}
+          {% if not u.is_canvasser %}<button class="btn sm" name="action" value="canvasser">Make canvasser</button>{% endif %}
         </form>
         <details style="display:inline-block;text-align:left"><summary class="btn sm">Sales &amp; commission</summary>
           <form method="post" action="{{ url_for('settings.user_update', uid=u.id) }}" style="margin-top:6px;min-width:260px">{{ csrf_field() }}
@@ -98,7 +100,10 @@
       <div class="field"><label>Email</label><input type="email" name="email" required></div>
       <div class="field"><label>Temporary password</label><input type="text" name="password" minlength="8" required></div>
     </div>
-    <label class="check" style="margin-bottom:10px"><input type="checkbox" name="admin" value="1"> Admin</label>
+    <div class="field" style="max-width:320px"><label>Access</label><select name="role">
+      <option value="staff">Staff: everything except Settings</option>
+      <option value="admin">Admin: everything</option>
+      <option value="canvasser">Canvasser: door-knocking map and their own leads</option></select></div>
     <button class="btn primary">Add user</button>
   </form>
 </div>

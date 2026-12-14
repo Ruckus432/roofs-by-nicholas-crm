@@ -6,6 +6,8 @@
   <a href="{{ url_for('customers.index') }}">Customers<span>Contact info &amp; history</span></a>
   <a href="{{ url_for('estimates.index') }}">Estimates<span>Drafts, sent, signed</span></a>
   <a href="{{ url_for('invoices.index') }}">Invoices<span>Unpaid &amp; overdue</span></a>
+  <a href="{{ url_for('canvass.map_view') }}">Canvassing map<span>Doors, knocks &amp; leads</span></a>
+  {% if current_user.is_admin %}<a href="{{ url_for('canvass.manage') }}">Canvassing team<span>Leaderboard &amp; territories</span></a>{% endif %}
   <a href="{{ url_for('orders.index') }}">Orders<span>Material &amp; work orders</span></a>
   <a href="{{ url_for('orders.vendors') }}">Suppliers &amp; crews<span>Who orders go to</span></a>
   <a href="{{ url_for('money.reports') }}">Reports<span>Sales, profit, aging</span></a>

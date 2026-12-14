@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Canvassing{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="pagehead" style="align-items:center">
+  <h1 style="margin:0">Canvassing</h1>
+  <div class="actions"><a class="btn primary" href="{{ url_for('canvass.map_view') }}">Live map</a></div>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2 style="margin:0">Leaderboard</h2>
+    <div class="seg">{% for k, l in [('today','Today'),('week','7 days'),('month','30 days')] %}<a href="{{ url_for('canvass.manage', period=k) }}" class="{{ 'on' if period == k }}">{{ l }}</a>{% endfor %}</div>
+  </div>
+  {% if board %}
+  <div style="overflow-x:auto"><table class="list">
+    <tr class="small muted"><th style="text-align:left">Rep</th><th class="right">Doors</th><th class="right">Leads</th><th class="right">Appts</th><th class="right">Sold</th><th class="right">Rate</th></tr>
+    {% for r in board %}
+    <tr><td><b>{{ r.user.name }}</b>{% if r.user.is_canvasser %} <span class="badge">Canvasser</span>{% endif %}</td>
+      <td class="right">{{ r.knocks }}</td><td class="right">{{ r.leads }}</td><td class="right">{{ r.appts }}</td><td class="right">{{ r.sold }}</td>
+      <td class="right">{{ '%.1f'|format(r.rate) ~ '%' if r.rate is not none else '—' }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">No doors knocked in this period.</p>{% endif %}
+  <p class="small muted">To add a canvasser, go to Settings › Users and choose “Canvasser” access. They only see the map and their own leads.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2 style="margin:0">Territories</h2></div>
+  <p class="small muted" style="margin-top:-4px">Tap the map to drop corners around a neighborhood, then name it and pick the reps who work it. Canvassers only see the territories they're assigned to.</p>
+  <div id="tmap" style="height:380px;border-radius:10px;border:1px solid var(--line);position:relative;z-index:0"></div>
+  <form method="post" action="{{ url_for('canvass.territory_save') }}" id="tform" style="margin-top:10px">{{ csrf_field() }}
+    <input type="hidden" name="polygon" id="tpoly"><input type="hidden" name="users_sent" value="1">
+    <div class="grid g3">
+      <div class="field"><label>Name</label><input type="text" name="name" placeholder="Grassland Estates" required></div>
+      <div class="field"><label>Color</label><input type="color" name="color" value="#1CA3DE"></div>
+      <div class="field"><label>Corners</label><div id="tcount" class="small muted" style="padding-top:8px">0 (tap the map)</div></div>
+    </div>
+    <div class="field"><label>Reps</label>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">{% for u in users %}<label class="check small"><input type="checkbox" name="users" value="{{ u.id }}"> {{ u.name }}</label>{% endfor %}</div></div>
+    <button class="btn primary">Save territory</button> <button class="btn" type="button" id="tclear">Start over</button>
+  </form>
+  {% if territories %}
+  <table class="list" style="margin-top:14px">
+    {% for t in territories %}
+    <tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:{{ t.color }}"></span> <b>{{ t.name }}</b>
+      <div class="small muted">{% set ids = t.assigned_ids %}{{ users|selectattr('id', 'in', ids)|map(attribute='name')|join(', ') or 'No reps assigned' }}</div></td>
+      <td class="right"><form class="inline" method="post" action="{{ url_for('canvass.territory_save') }}" onsubmit="return confirm('Delete {{ t.name }}?')">{{ csrf_field() }}
+        <input type="hidden" name="id" value="{{ t.id }}"><button class="btn sm" name="action" value="delete">Delete</button></form></td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script>
+<script>
+(function () {
+  const terr = {{ territories_json|tojson }};
+  const saved = JSON.parse(localStorage.getItem('canvassView') || 'null');
+  const map = L.map('tmap').setView(saved ? saved.c : [31.9973, -102.0779], saved ? Math.min(saved.z, 16) : 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  const all = [];
+  terr.forEach((t) => { if (t.points.length > 2) { const p = L.polygon(t.points, { color: t.color, weight: 2, fillOpacity: .12 }).addTo(map).bindTooltip(t.name); all.push(p); } });
+  if (!saved && all.length) map.fitBounds(L.featureGroup(all).getBounds().pad(.2));
+  let pts = [], shape = null;
+  const draw = () => {
+    if (shape) map.removeLayer(shape);
+    shape = pts.length > 1 ? L.polygon(pts, { color: '#D41A0A', dashArray: '5 5' }).addTo(map) : (pts.length ? L.circleMarker(pts[0], { radius: 5, color: '#D41A0A' }).addTo(map) : null);
+    document.getElementById('tcount').textContent = pts.length ? `${pts.length}${pts.length < 3 ? ' (need at least 3)' : ''}` : '0 (tap the map)';
+    document.getElementById('tpoly').value = JSON.stringify(pts);
+  };
+  map.on('click', (e) => { pts.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); draw(); });
+  document.getElementById('tclear').onclick = () => { pts = []; draw(); };
+  document.getElementById('tform').addEventListener('submit', (e) => { if (pts.length < 3) { e.preventDefault(); alert('Tap at least 3 corners on the map first.'); } });
+})();
+</script>
+{% endblock %}

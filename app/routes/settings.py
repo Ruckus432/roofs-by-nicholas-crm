@@ -234,7 +234,9 @@ def user_new():
     elif User.query.filter_by(email=email).first():
         flash("Someone already uses that email.", "error")
     else:
-        u = User(name=name, email=email, role="admin" if form_bool("admin") else "staff")
+        role = request.form.get("role") if request.form.get("role") in ("admin", "staff", "canvasser") else (
+            "admin" if form_bool("admin") else "staff")
+        u = User(name=name, email=email, role=role)
         u.set_password(pw)
         db.session.add(u)
         db.session.commit()
@@ -248,7 +250,7 @@ def user_new():
 def user_update(uid):
     u = db.session.get(User, uid) or abort(404)
     action = request.form.get("action")
-    if u.id == current_user.id and action in ("deactivate", "staff"):
+    if u.id == current_user.id and action in ("deactivate", "staff", "canvasser"):
         flash("You can't remove your own admin access.", "error")
     elif action == "deactivate":
         u.active = False
@@ -258,6 +260,8 @@ def user_update(uid):
         u.role = "admin"
     elif action == "staff":
         u.role = "staff"
+    elif action == "canvasser":
+        u.role = "canvasser"
     elif action == "sales":
         u.is_sales = form_bool("is_sales")
         u.commission_rate = parse_float(request.form.get("commission_rate"), 0.0)

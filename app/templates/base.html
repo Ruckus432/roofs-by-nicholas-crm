@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>{% block title %}CRM{% endblock %} · Roofs by Nicholas CRM</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
 {% set ep = request.endpoint or '' %}
@@ -15,10 +16,17 @@
 <header class="topbar"><div class="in">
   <a class="brand" href="{{ url_for('dashboard.home') }}">Roofs by Nicholas <span>CRM</span></a>
   {% set more_eps = ('customers.', 'estimates.', 'invoices.', 'orders.', 'money.', 'settings.', 'dashboard.more', 'auth.account') %}
+  {% if current_user.is_canvasser %}
+  <nav class="topnav">
+    <a href="{{ url_for('canvass.map_view') }}">Map</a>
+    <a href="{{ url_for('canvass.mine') }}" class="{{ 'on' if ep == 'canvass.mine' }}">My leads</a>
+  </nav>
+  {% else %}
   <nav class="topnav">
     <a href="{{ url_for('dashboard.home') }}" class="{{ 'on' if ep.startswith('dashboard.home') }}">Home</a>
     <a href="{{ url_for('jobs.board') }}" class="{{ 'on' if ep.startswith('jobs.') or ep.startswith('files.') }}">Jobs</a>
     <a href="{{ url_for('schedule.calendar') }}" class="{{ 'on' if ep.startswith('schedule.calendar') or ep.startswith('schedule.appt') }}">Calendar</a>
+    <a href="{{ url_for('canvass.map_view') }}">Canvass</a>
     <a href="{{ url_for('schedule.tasks') }}" class="{{ 'on' if ep.startswith('schedule.task') }}">Tasks{% if my_task_count() %} <span class="navn">{{ my_task_count() }}</span>{% endif %}</a>
     <a href="{{ url_for('customers.index') }}" class="{{ 'on' if ep.startswith('customers.') }}">Customers</a>
     <a href="{{ url_for('estimates.index') }}" class="{{ 'on' if ep.startswith('estimates.') }}">Estimates</a>
@@ -27,9 +35,17 @@
     <a href="{{ url_for('money.reports') }}" class="{{ 'on' if ep.startswith('money.') and ep != 'money.owner' }}">Reports</a>
     <a href="{{ url_for('dashboard.more') }}" class="{{ 'on' if ep.startswith('orders.') or ep.startswith('settings.') or ep == 'dashboard.more' }}">More</a>
   </nav>
-  <form class="topsearch" action="{{ url_for('dashboard.search') }}"><input type="search" name="q" placeholder="Search customers, jobs, claims…" value="{{ request.args.get('q', '') if ep == 'dashboard.search' }}"></form>
+  {% endif %}
+  {% if not current_user.is_canvasser %}<form class="topsearch" action="{{ url_for('dashboard.search') }}"><input type="search" name="q" placeholder="Search customers, jobs, claims…" value="{{ request.args.get('q', '') if ep == 'dashboard.search' }}"></form>{% endif %}
   <a href="{{ url_for('auth.account') }}" style="color:#dbe7f1;font-size:14px;text-decoration:none">{{ current_user.name.split(' ')[0] }}</a>
 </div></header>
+{% if current_user.is_canvasser %}
+<nav class="tabs">
+  <a href="{{ url_for('canvass.map_view') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</a>
+  <a href="{{ url_for('canvass.mine') }}" class="{{ 'on' if ep == 'canvass.mine' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>My leads</a>
+  <a href="{{ url_for('auth.account') }}" class="{{ 'on' if ep == 'auth.account' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account</a>
+</nav>
+{% else %}
 <nav class="tabs">
   <a href="{{ url_for('dashboard.home') }}" class="{{ 'on' if ep == 'dashboard.home' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="{{ url_for('jobs.board') }}" class="{{ 'on' if ep.startswith('jobs.') or ep.startswith('files.') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Jobs</a>
@@ -37,6 +53,7 @@
   <a href="{{ url_for('schedule.tasks') }}" class="{{ 'on' if ep.startswith('schedule.task') }}" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks{% if my_task_count() %}<span class="tabn">{{ my_task_count() }}</span>{% endif %}</a>
   <a href="{{ url_for('dashboard.more') }}" class="{{ 'on' if ep.startswith(more_eps) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</a>
 </nav>
+{% endif %}
 {% endif %}
 <main>
   {% with msgs = get_flashed_messages(with_categories=true) %}

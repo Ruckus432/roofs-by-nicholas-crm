@@ -88,12 +88,27 @@ def create_app(config=None):
     login_manager.init_app(app)
 
     from . import models  # noqa: F401
-    from .routes import (auth, contact, contracts, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
+    from .routes import (auth, canvass, contact, contracts, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
                          settings, sign)
 
     for bp in (auth.bp, dashboard.bp, customers.bp, jobs.bp, estimates.bp, invoices.bp, settings.bp, files.bp,
-               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp):
+               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp, canvass.bp):
         app.register_blueprint(bp)
+
+    @app.before_request
+    def canvasser_gate():
+        """Canvassers (hired door knockers) only get the canvassing pages and their own account."""
+        from flask import redirect, url_for
+        from flask_login import current_user
+
+        ep = request.endpoint or ""
+        if not current_user.is_authenticated or not getattr(current_user, "is_canvasser", False):
+            return None
+        if ep.startswith(("canvass.", "auth.", "sign.")) or ep in ("static", "dashboard.healthz", "contracts.sign_page", "contracts.logo"):
+            return None
+        if request.method == "GET":
+            return redirect(url_for("canvass.map_view"))
+        abort(403)
 
     _register_csrf(app)
     _register_filters(app)
