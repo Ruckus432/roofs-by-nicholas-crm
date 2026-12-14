@@ -9,7 +9,8 @@
   <a href="{{ url_for('orders.index') }}">Orders<span>Material &amp; work orders</span></a>
   <a href="{{ url_for('orders.vendors') }}">Suppliers &amp; crews<span>Who orders go to</span></a>
   <a href="{{ url_for('money.reports') }}">Reports<span>Sales, profit, aging</span></a>
-  {% if current_user.is_admin %}<a href="{{ url_for('money.commissions') }}">Commissions<span>What reps have earned</span></a>
+  {% if current_user.is_admin %}<a href="{{ url_for('money.owner') }}">Owner dashboard<span>Week, month &amp; year numbers</span></a>
+  <a href="{{ url_for('money.commissions') }}">Commissions<span>What reps have earned</span></a>
   <a href="{{ url_for('settings.index') }}">Settings<span>Companies, stages, users</span></a>{% endif %}
   <a href="{{ url_for('auth.account') }}">My account<span>{{ current_user.email }}</span></a>
 </div>

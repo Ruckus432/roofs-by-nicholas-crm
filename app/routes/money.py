@@ -236,3 +236,43 @@ def reports():
                            by_source=by_source, by_rep=by_rep, finished=finished[:40], fin_rev=fin_rev,
                            fin_cost=fin_cost, aging=aging, pipeline=pipeline, pipe_max=pipe_max,
                            company_id=company_id)
+
+
+# ================================================================ owner dashboard
+@bp.route("/owner")
+@login_required
+@admin_required
+def owner():
+    from datetime import datetime as _dt
+
+    from .. import owner as o
+    from ..models import BOARDS
+
+    kind = request.args.get("period", "month")
+    if kind not in ("week", "month", "year"):
+        kind = "month"
+    try:
+        anchor = _dt.strptime(request.args.get("d", ""), "%Y-%m-%d").date()
+    except ValueError:
+        anchor = date.today()
+    board = request.args.get("board") if request.args.get("board") in [b[0] for b in BOARDS] else None
+    company_id = request.args.get("company", type=int)
+
+    start, end, label, buckets = o.period_bounds(kind, anchor)
+    p_start, p_end, p_label, _ = o.period_bounds(kind, o.shift(kind, anchor, -1))
+    cur = o.compute(start, end, board, company_id, buckets)
+    prev = o.compute(p_start, p_end, board, company_id)
+    tiles = [
+        ("New leads", "leads", "n"), ("Appointments", "appointments", "n"),
+        ("Estimates sent", "estimates_sent_amt", "$"), ("Sold", "sold_amt", "$"),
+        ("Jobs sold", "sold", "n"), ("Close rate", "close_rate", "%"),
+        ("Average job", "avg_job", "$"), ("Invoiced", "invoiced_amt", "$"),
+        ("Collected", "collected_amt", "$"), ("Gross profit", "profit_amt", "$"),
+    ]
+    tiles = [{"label": l, "value": cur[k], "prev": prev[k], "fmt": f, "change": o.change(cur[k], prev[k])}
+             for l, k, f in tiles]
+    trend_max = max([t["sold"] for t in cur["trend"]] + [t["collected"] for t in cur["trend"]] + [1])
+    return render_template("money/owner.html", kind=kind, label=label, p_label=p_label, cur=cur, tiles=tiles,
+                           trend_max=trend_max, start=start, end=end - timedelta(days=1),
+                           prev_d=o.shift(kind, anchor, -1).isoformat(), next_d=o.shift(kind, anchor, 1).isoformat(),
+                           is_current=start <= date.today() < end, board=board, company_id=company_id)

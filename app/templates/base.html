@@ -23,7 +23,8 @@
     <a href="{{ url_for('customers.index') }}" class="{{ 'on' if ep.startswith('customers.') }}">Customers</a>
     <a href="{{ url_for('estimates.index') }}" class="{{ 'on' if ep.startswith('estimates.') }}">Estimates</a>
     <a href="{{ url_for('invoices.index') }}" class="{{ 'on' if ep.startswith('invoices.') }}">Invoices</a>
-    <a href="{{ url_for('money.reports') }}" class="{{ 'on' if ep.startswith('money.') }}">Reports</a>
+    {% if current_user.is_admin %}<a href="{{ url_for('money.owner') }}" class="{{ 'on' if ep == 'money.owner' }}">Owner</a>{% endif %}
+    <a href="{{ url_for('money.reports') }}" class="{{ 'on' if ep.startswith('money.') and ep != 'money.owner' }}">Reports</a>
     <a href="{{ url_for('dashboard.more') }}" class="{{ 'on' if ep.startswith('orders.') or ep.startswith('settings.') or ep == 'dashboard.more' }}">More</a>
   </nav>
   <form class="topsearch" action="{{ url_for('dashboard.search') }}"><input type="search" name="q" placeholder="Search customers, jobs, claims…" value="{{ request.args.get('q', '') if ep == 'dashboard.search' }}"></form>

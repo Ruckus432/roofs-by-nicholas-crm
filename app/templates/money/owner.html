@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Owner dashboard{% endblock %}
+{% macro fmtv(v, f) -%}
+{%- if v is none %}—{% elif f == '$' %}{{ v|money }}{% elif f == '%' %}{{ '%.0f'|format(v) }}%{% else %}{{ v }}{% endif -%}
+{%- endmacro %}
+{% block content %}
+<div class="pagehead" style="align-items:center">
+  <h1 class="dash-title" style="margin:0">Owner Dashboard</h1>
+  <div class="actions"><a class="btn sm" href="{{ url_for('money.reports') }}">More reports</a></div>
+</div>
+
+<div class="filters" style="justify-content:space-between">
+  <div class="seg">
+    {% for k, l in [('week','Week'),('month','Month'),('year','Year')] %}<a href="{{ url_for('money.owner', period=k, board=board, company=company_id) }}" class="{{ 'on' if kind == k }}">{{ l }}</a>{% endfor %}
+  </div>
+  <div style="display:flex;gap:6px;align-items:center">
+    <a class="btn sm" href="{{ url_for('money.owner', period=kind, d=prev_d, board=board, company=company_id) }}">‹</a>
+    <b style="min-width:150px;text-align:center">{{ label }}</b>
+    <a class="btn sm" href="{{ url_for('money.owner', period=kind, d=next_d, board=board, company=company_id) }}">›</a>
+    {% if not is_current %}<a class="btn sm link" href="{{ url_for('money.owner', period=kind, board=board, company=company_id) }}">Today</a>{% endif %}
+  </div>
+</div>
+<div class="filters">
+  <div class="seg">
+    <a href="{{ url_for('money.owner', period=kind, d=start.isoformat(), company=company_id) }}" class="{{ 'on' if not board }}">All boards</a>
+    {% for k, l, c in boards %}<a href="{{ url_for('money.owner', period=kind, d=start.isoformat(), board=k, company=company_id) }}" class="{{ 'on' if board == k }}">{{ l }}</a>{% endfor %}
+  </div>
+  <div class="seg">
+    <a href="{{ url_for('money.owner', period=kind, d=start.isoformat(), board=board) }}" class="{{ 'on' if not company_id }}">Both companies</a>
+    {% for co in all_companies() %}<a href="{{ url_for('money.owner', period=kind, d=start.isoformat(), board=board, company=co.id) }}" class="{{ 'on' if company_id == co.id }}">{{ co.label }}</a>{% endfor %}
+  </div>
+</div>
+
+<div class="kpis">
+  {% for t in tiles %}
+  <div class="kpi">
+    <div class="kl">{{ t.label }}</div>
+    <div class="kv">{{ fmtv(t.value, t.fmt) }}</div>
+    <div class="kc">
+      {% if t.change is not none %}<span class="{{ 'up' if t.change >= 0 else 'down' }}">{{ '▲' if t.change >= 0 else '▼' }} {{ '%.0f'|format(t.change|abs) }}%</span>{% endif %}
+      <span class="muted">vs {{ fmtv(t.prev, t.fmt) }} {{ 'last ' ~ kind }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<section class="panel" style="margin-bottom:16px">
+  <header>Sold vs collected <span class="small muted" style="font-weight:400"><span class="dot" style="background:var(--navy)"></span>Sold <span class="dot" style="background:var(--red);margin-left:8px"></span>Collected</span></header>
+  <div class="trend">
+    {% for t in cur.trend %}
+    <div class="tcol" title="{{ t.label }}: sold {{ t.sold|money }}, collected {{ t.collected|money }}, {{ t.leads }} leads">
+      <div class="tbars">
+        <div class="tb sold" style="height:{{ (t.sold / trend_max * 100)|round(1) }}%"></div>
+        <div class="tb coll" style="height:{{ (t.collected / trend_max * 100)|round(1) }}%"></div>
+      </div>
+      <div class="tl">{{ t.label }}</div>
+      <div class="tleads">{{ t.leads }} lead{{ '' if t.leads == 1 else 's' }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid g3">
+  {% for title, rows in [('By salesperson', cur.by_rep), ('By lead source', cur.by_source), ('By board', cur.by_board)] %}
+  <section class="panel">
+    <header>{{ title }}</header>
+    <table class="list">
+      <tr><th></th><th class="right">Leads</th><th class="right">Sold</th><th class="right">Collected</th></tr>
+      {% for name, r in rows %}
+      <tr><td>{{ name }}</td><td class="right">{{ r.leads }}</td><td class="right nowrap">{{ r.sold_amt|money if r.sold_amt else '—' }}{% if r.sold %}<div class="small muted">{{ r.sold }} job{{ '' if r.sold == 1 else 's' }}</div>{% endif %}</td><td class="right nowrap">{{ r.collected|money if r.collected else '—' }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Nothing this {{ kind }}.</td></tr>{% endfor %}
+    </table>
+  </section>
+  {% endfor %}
+</div>
+<p class="small muted">Leads = jobs created in the period. Sold = estimates accepted or signed in the period. Close rate = sold ÷ estimates sent in the period. Gross profit = jobs completed in the period, minus their recorded costs.</p>
+{% endblock %}

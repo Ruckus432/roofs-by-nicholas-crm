@@ -7,6 +7,7 @@
 <div class="pagehead">
   <h1 class="dash-title">{{ board_label ~ ' ' if board }}Dashboard</h1>
   <div class="actions">
+    {% if current_user.is_admin %}<a class="btn" href="{{ url_for('money.owner') }}">Owner numbers</a>{% endif %}
     <a class="btn" href="{{ url_for('schedule.appt_new', back=request.full_path) }}">+ Appointment</a>
     <a class="btn primary" href="{{ url_for('jobs.new') }}">+ New {{ 'inspection' if board == 'inspection' else 'lead' }}</a>
   </div>

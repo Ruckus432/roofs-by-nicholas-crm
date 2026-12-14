@@ -466,3 +466,34 @@ def test_setup_code_and_login_lockout(tmp_path, monkeypatch):
     r = post(c, "/login", dict(email="g@example.com", password="longpassword1"))
     assert "Too many wrong passwords" in r.get_data(as_text=True)
     auth._fails.clear()
+
+
+def test_owner_dashboard_periods(app, client):
+    make_job(client)
+    make_estimate(client)
+    post(client, "/estimates/1/status", dict(status="accepted"))
+    post(client, "/estimates/1/invoice")
+    post(client, "/invoices/1/mark-sent")
+    post(client, "/invoices/1/payments", dict(amount="500", method="check"))
+    from app import owner
+    with app.app_context():
+        total = db.session.get(Estimate, 1).total_cents
+        for kind in ("week", "month", "year"):
+            s, e, label, buckets = owner.period_bounds(kind, date.today())
+            r = owner.compute(s, e, buckets=buckets)
+            assert r["leads"] == 1 and r["sold"] == 1 and r["sold_amt"] == total, kind
+            assert r["collected_amt"] == 50000 and r["invoiced_amt"] == total
+            assert sum(t["sold"] for t in r["trend"]) == total
+            assert len(r["trend"]) == {"week": 7, "year": 12}.get(kind, len(r["trend"]))
+        # nothing in the previous year
+        s, e, _, _ = owner.period_bounds("year", date(date.today().year - 1, 6, 1))
+        assert owner.compute(s, e)["leads"] == 0
+        # board filter
+        s, e, _, _ = owner.period_bounds("month", date.today())
+        assert owner.compute(s, e, board="inspection")["leads"] == 0
+    for q in ["", "?period=week", "?period=year", "?period=month&d=2025-02-10", "?board=insurance", "?company=1"]:
+        r = client.get("/owner" + q)
+        assert r.status_code == 200, q
+    page = client.get("/owner?period=year").get_data(as_text=True)
+    assert "Owner Dashboard" in page and "Close rate" in page and "Jan" in page
+    assert owner.change(150, 100) == 50.0 and owner.change(0, 0) is None
