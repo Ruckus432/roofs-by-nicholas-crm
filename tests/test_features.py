@@ -597,3 +597,21 @@ def test_contracts_fill_sign_initials_and_pdf(app, client):
     with app.app_context():
         t = db.session.get(ContractTemplate, tpl.id)
         assert t.boards == "retail" and not t.marks_sold
+
+
+def test_camera_page_and_rapid_uploads(app, client):
+    make_job(client)
+    page = client.get("/jobs/1/camera?album=Damage").get_data(as_text=True)
+    assert "getUserMedia" in page and 'data-album="Damage" class="on"' in page
+    assert "/jobs/1/camera" in client.get("/jobs/1").get_data(as_text=True)
+    for i in range(3):
+        with client.session_transaction() as s:
+            tok = s["_csrf"]
+        r = client.post("/jobs/1/files", data={"_csrf": tok, "kind": "photo", "category": "Damage",
+                                               "files": [(io.BytesIO(jpeg_bytes(640, 480)), f"p{i}.jpg", "image/jpeg")]},
+                        content_type="multipart/form-data", headers={"X-Requested-With": "fetch"})
+        assert r.json["saved"] == 1
+    with app.app_context():
+        assert JobFile.query.filter_by(category="Damage").count() == 3
+        logs = [e.text for e in db.session.get(Job, 1).events if e.kind == "file"]
+    assert logs == ["Added 3 photos to Damage"]  # one feed entry, not three

@@ -1,5 +1,6 @@
 import io
 import zipfile
+from datetime import datetime
 
 from flask import Blueprint, Response, abort, flash, redirect, request, send_file, url_for
 from flask_login import current_user, login_required
@@ -35,6 +36,17 @@ def upload(jid):
         job.files.append(JobFile(kind=kind, category=category, caption=caption,
                                  uploaded_by_id=current_user.id, **info))
         saved += 1
+    if saved and request.headers.get("X-Requested-With") == "fetch":
+        # the camera uploads one shot at a time; log once per album per minute instead of per photo
+        recent = [e for e in job.events[:5] if e.kind == "file" and f"to {category}" in (e.text or "")
+                  and (datetime.utcnow() - e.created_at).total_seconds() < 120]
+        if recent:
+            n = int((recent[0].text.split()[1]) if recent[0].text.split()[1].isdigit() else 1) + saved
+            recent[0].text = f"Added {n} photos to {category}"
+        else:
+            job.log("file", f"Added {saved} photo{'s' if saved != 1 else ''} to {category}", current_user)
+        db.session.commit()
+        return {"ok": True, "saved": saved, "errors": errors}
     if saved:
         what = "photo" if kind == "photo" else "document"
         job.log("file", f"Added {saved} {what}{'' if saved == 1 else 's'} to {category}", current_user)
@@ -145,3 +157,14 @@ def photo_report(jid):
     disp = "attachment" if request.args.get("download") == "1" else "inline"
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": f'{disp}; filename="{name}.pdf"'})
+
+
+@bp.route("/jobs/<int:jid>/camera")
+@login_required
+def camera(jid):
+    """Full-screen camera: snap photos one after another, tagged to an album, uploaded as you go."""
+    from flask import render_template
+
+    job = db.session.get(Job, jid) or abort(404)
+    return render_template("jobs/camera.html", job=job, albums=PHOTO_ALBUMS,
+                           album=request.args.get("album") if request.args.get("album") in PHOTO_ALBUMS else "Before")

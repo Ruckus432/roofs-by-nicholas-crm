@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Camera – {{ job.customer.display_name }}</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; }
+  .top { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(rgba(0,0,0,.6), transparent); z-index: 3; }
+  .top a { color: #fff; text-decoration: none; font-weight: 600; background: rgba(255,255,255,.15); padding: 7px 14px; border-radius: 99px; }
+  .top .who { flex: 1; font-size: 13px; line-height: 1.2; } .top .who b { display: block; font-size: 15px; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 4; }
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 0 calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.75)); z-index: 3; }
+  .albums { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 14px; scrollbar-width: none; }
+  .albums > :first-child { margin-left: auto; } .albums > :last-child { margin-right: auto; }
+  .albums::-webkit-scrollbar { display: none; }
+  .albums button { flex: none; border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-weight: 600; background: rgba(255,255,255,.18); color: #fff; }
+  .albums button.on { background: #fff; color: #000; }
+  .row { display: flex; align-items: center; justify-content: space-around; }
+  .shutter { width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; background: rgba(255,255,255,.25); padding: 0; }
+  .shutter:active { background: #fff; }
+  .last { width: 54px; height: 54px; border-radius: 10px; background: #222 center/cover; border: 2px solid #fff; position: relative; }
+  .last span { position: absolute; top: -8px; right: -8px; background: #D41A0A; border-radius: 99px; padding: 1px 7px; font-size: 12px; font-weight: 700; }
+  .flip { width: 54px; height: 54px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 22px; }
+  .status { text-align: center; font-size: 12px; color: #ddd; min-height: 16px; margin-top: 8px; }
+  .fallback { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #10243a; z-index: 2; }
+  .fallback label { background: #D41A0A; padding: 16px 22px; border-radius: 12px; font-weight: 700; font-size: 17px; }
+  .fallback p { color: #cfd9e3; max-width: 340px; font-size: 14px; }
+</style>
+</head><body>
+<div class="top">
+  <a href="{{ url_for('jobs.show', jid=job.id, tab='photos') }}">Done</a>
+  <div class="who"><b>{{ job.customer.display_name }}</b>{{ job.street or job.title }}</div>
+</div>
+<video id="v" playsinline autoplay muted></video>
+<div class="flash" id="flash"></div>
+<div class="fallback" id="fallback">
+  <label><input type="file" id="pick" accept="image/*" capture="environment" multiple hidden> 📷 Take photos</label>
+  <p>The live camera works once the CRM is online with https. Until then, this button uses your phone's camera instead; pick the album below first.</p>
+</div>
+<div class="bottom">
+  <div class="albums" id="albums">{% for a in albums %}<button type="button" data-album="{{ a }}" class="{{ 'on' if a == album }}">{{ a }}</button>{% endfor %}</div>
+  <div class="row">
+    <a class="last" id="last" href="{{ url_for('jobs.show', jid=job.id, tab='photos') }}"><span id="count">0</span></a>
+    <button class="shutter" id="shutter" aria-label="Take photo"></button>
+    <button class="flip" id="flip" aria-label="Switch camera">⟲</button>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+<script>
+(function () {
+  const uploadUrl = "{{ url_for('files.upload', jid=job.id) }}";
+  const csrf = "{{ csrf_token() }}";
+  const v = document.getElementById('v'), status = document.getElementById('status');
+  let album = "{{ album }}", count = 0, pending = 0, facing = 'environment', stream = null;
+  document.getElementById('albums').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-album]'); if (!b) return;
+    album = b.dataset.album;
+    document.querySelectorAll('[data-album]').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  const say = () => { status.textContent = pending ? `Uploading ${pending}…` : (count ? `${count} saved to the job` : `Photos go to “${album}”`); };
+  say();
+  async function upload(blob, name) {
+    pending++; say();
+    const fd = new FormData();
+    fd.append('_csrf', csrf); fd.append('kind', 'photo'); fd.append('category', album);
+    fd.append('files', blob, name);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const r = await fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch' } });
+        if (r.ok) { count++; document.getElementById('count').textContent = count; break; }
+      } catch (e) { await new Promise((res) => setTimeout(res, 1500)); }
+    }
+    pending--; say();
+  }
+  async function start() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false });
+      v.srcObject = stream;
+    } catch (e) {
+      document.getElementById('fallback').style.display = 'flex';
+      document.getElementById('shutter').style.visibility = 'hidden';
+      document.getElementById('flip').style.visibility = 'hidden';
+    }
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('fallback').style.display = 'flex';
+    document.getElementById('shutter').style.visibility = 'hidden';
+    document.getElementById('flip').style.visibility = 'hidden';
+  } else { start(); }
+  document.getElementById('flip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; start(); };
+  document.getElementById('shutter').onclick = () => {
+    if (!v.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    const f = document.getElementById('flash'); f.style.opacity = .8; setTimeout(() => { f.style.opacity = 0; }, 120);
+    if (navigator.vibrate) navigator.vibrate(30);
+    c.toBlob((b) => {
+      document.getElementById('last').style.backgroundImage = `url(${URL.createObjectURL(b)})`;
+      upload(b, `photo-${Date.now()}.jpg`);
+    }, 'image/jpeg', 0.88);
+  };
+  document.getElementById('pick').addEventListener('change', (e) => {
+    [...e.target.files].forEach((file) => {
+      document.getElementById('last').style.backgroundImage = `url(${URL.createObjectURL(file)})`;
+      upload(file, file.name);
+    });
+    e.target.value = '';
+  });
+  window.addEventListener('beforeunload', (e) => { if (pending) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+</body></html>
