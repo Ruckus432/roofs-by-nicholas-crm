@@ -16,3 +16,25 @@
     {% else %}<tr><td colspan="4" class="empty">No estimates yet.</td></tr>{% endfor %}
   </table>
 </div>
+
+<h3>Contracts</h3>
+{% set tpls = job.company_contract_templates %}
+<div class="filters">
+  {% if tpls %}
+  <form method="post" action="{{ url_for('contracts.new') }}" style="display:flex;gap:8px">{{ csrf_field() }}<input type="hidden" name="job_id" value="{{ job.id }}">
+    <select name="template_id" style="width:auto">{% for t in tpls %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+    <button class="btn primary">+ New contract</button></form>
+  {% endif %}
+  {% if current_user.is_admin %}<a class="btn sm link" href="{{ url_for('contracts.templates') }}">Edit contract templates</a>{% endif %}
+</div>
+<div class="card flush">
+  <table class="list">
+    {% for k in job.contracts %}
+    <tr class="click" data-href="{{ url_for('contracts.show', cid=k.id) }}">
+      <td><b>{{ k.title }}</b> <span class="badge {{ {'signed': 'accepted', 'void': 'void'}.get(k.status, k.status) }}">{{ k.status }}</span>
+        <div class="small muted">{{ k.number }} · {{ k.issue_date|d }}{% if k.is_signed %} · signed by {{ k.signed_name }}{% endif %}</div></td>
+      <td class="right nowrap">{% if not k.is_signed and k.status != 'void' %}<a class="btn sm red" href="{{ url_for('contracts.start_sign', cid=k.id) }}">Sign now</a>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td class="empty">No contracts yet.{% if job.board == 'insurance' %} Start with the Insurance Restoration Agreement before the adjuster meeting.{% endif %}</td></tr>{% endfor %}
+  </table>
+</div>

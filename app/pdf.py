@@ -44,12 +44,13 @@ def doc_context(doc, kind):
     }
 
 
-TEMPLATES = {"estimate": "pdf/estimate.html", "invoice": "pdf/invoice.html", "order": "pdf/order.html"}
+TEMPLATES = {"estimate": "pdf/estimate.html", "invoice": "pdf/invoice.html", "order": "pdf/order.html",
+             "contract": "pdf/contract.html"}
 
 
 def render_html(doc, kind):
     ctx = doc_context(doc, kind)
-    if kind == "estimate" and getattr(doc, "signature_png", None):
+    if kind in ("estimate", "contract") and getattr(doc, "signature_png", None):
         ctx["signature"] = data_uri(doc.signature_png, "image/png")
     return render_template(TEMPLATES[kind], **ctx)
 
@@ -149,6 +150,6 @@ def render_pdf(doc, kind):
 
 def pdf_filename(doc, kind):
     cust = (doc.job.customer.last_name or doc.job.customer.bill_to_name or "customer").replace(" ", "-")
-    label = {"estimate": "Estimate", "invoice": "Invoice"}.get(kind) or doc.kind_label.replace(" ", "-")
+    label = {"estimate": "Estimate", "invoice": "Invoice", "contract": "Contract"}.get(kind) or doc.kind_label.replace(" ", "-")
     safe = "".join(ch for ch in f"{label}-{doc.number}-{cust}" if ch.isalnum() or ch in "-_")
     return f"{safe}.pdf"

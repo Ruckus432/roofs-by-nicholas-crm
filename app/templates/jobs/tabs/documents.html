@@ -35,6 +35,7 @@
 <div class="card flush">
   <table class="list">
     {% for e in job.estimates %}<tr class="click" data-href="{{ url_for('estimates.pdf', eid=e.id) }}"><td>Estimate {{ e.number }} {% if e.is_signed %}<span class="badge accepted">signed</span>{% endif %}</td><td class="right"><a class="btn sm" href="{{ url_for('estimates.pdf', eid=e.id, download=1) }}">PDF</a></td></tr>{% endfor %}
+    {% for k in job.contracts if k.status != 'void' %}<tr class="click" data-href="{{ url_for('contracts.pdf', cid=k.id) }}"><td>{{ k.title }} {{ k.number }} {% if k.is_signed %}<span class="badge accepted">signed</span>{% endif %}</td><td class="right"><a class="btn sm" href="{{ url_for('contracts.pdf', cid=k.id, download=1) }}">PDF</a></td></tr>{% endfor %}
     {% for i in job.invoices %}<tr class="click" data-href="{{ url_for('invoices.pdf', iid=i.id) }}"><td>Invoice {{ i.number }}</td><td class="right"><a class="btn sm" href="{{ url_for('invoices.pdf', iid=i.id, download=1) }}">PDF</a></td></tr>{% endfor %}
     {% for o in job.orders %}<tr class="click" data-href="{{ url_for('orders.pdf', oid=o.id) }}"><td>{{ o.label }}</td><td class="right"><a class="btn sm" href="{{ url_for('orders.pdf', oid=o.id, download=1) }}">PDF</a></td></tr>{% endfor %}
     {% if job.photos %}<tr class="click" data-href="{{ url_for('files.photo_report', jid=job.id) }}"><td>Photo report ({{ job.photos|length }} photos)</td><td class="right"><a class="btn sm" href="{{ url_for('files.photo_report', jid=job.id, download=1) }}">PDF</a></td></tr>{% endif %}

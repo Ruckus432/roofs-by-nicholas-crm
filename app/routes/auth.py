@@ -111,6 +111,8 @@ def _restore():
                                needs_code=bool(os.environ.get("SETUP_CODE")))
     ensure_boards()
     ensure_stage_groups()
+    from ..contracts import ensure_contract_templates
+    ensure_contract_templates()
     t = result["tables"]
     flash(f"Restored {t.get('customer', 0)} customers, {t.get('job', 0)} jobs and {result['files']} photos/documents. "
           "Log in with your usual email and password.", "ok")

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ c.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('contracts.show', cid=c.id) }}">{{ c.title }} {{ c.number }}</a></div>
+<h1 style="margin-bottom:6px">Edit {{ c.title }}</h1>
+<p class="muted small" style="margin-top:0">Changes apply to this customer's contract only. To change the wording for every new contract, edit the template under Settings → Contracts.</p>
+<form method="post" class="card">{{ csrf_field() }}
+  <div class="field"><label>Title</label><input type="text" name="title" value="{{ c.title }}"></div>
+  <div class="field"><label>Contract text</label><textarea name="body" rows="24" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">{{ c.body }}</textarea>
+    <div class="hint">One paragraph per line. <code>## </code> starts a heading. <code>[INITIAL]</code> at the start of a line means the customer must initial that paragraph. Wrap a line in <code>**</code> to make it a bold notice. <code>- </code> makes a bullet.</div></div>
+  <button class="btn primary">Save</button> <a class="btn link" href="{{ url_for('contracts.show', cid=c.id) }}">Cancel</a>
+</form>
+{% endblock %}

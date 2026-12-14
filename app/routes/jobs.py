@@ -118,7 +118,7 @@ def _active_users():
     return User.query.filter_by(active=True).order_by(User.name).all()
 
 
-TABS = [("overview", "Overview"), ("photos", "Photos"), ("documents", "Documents"), ("estimates", "Estimates"),
+TABS = [("overview", "Overview"), ("photos", "Photos"), ("documents", "Documents"), ("estimates", "Estimates & contracts"),
         ("orders", "Orders"), ("money", "Invoices & costs"), ("insurance", "Insurance"), ("tasks", "Tasks"),
         ("activity", "Activity")]
 

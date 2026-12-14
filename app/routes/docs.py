@@ -75,6 +75,16 @@ def default_email(doc, kind):
                 f"for a total of ${doc.total_cents / 100:,.2f}.\n\n"
                 + _sign_line(doc) +
                 "Let me know if you have any questions or would like to move forward.\n\n" + sig)
+    elif kind == "contract":
+        subject = f"{doc.title} from {co.name}"
+        link = ""
+        import os
+        if os.environ.get("PUBLIC_URL") and not doc.is_signed:
+            from .contracts import ensure_contract_token, contract_signing_url
+            ensure_contract_token(doc)
+            link = f"You can review and sign it online here:\n{contract_signing_url(doc)}\n\n"
+        body = (f"Hi {first},\n\nAttached is your {doc.title.lower()} for {job.street or job.title}.\n\n" + link
+                + "Let me know if you have any questions.\n\n" + sig)
     elif kind == "order":
         v = doc.vendor
         hi = (v.contact_name.split()[0] if v and v.contact_name else None) or (v.name if v else "there")
@@ -134,7 +144,9 @@ def email_view(doc, kind, back_url, on_sent):
             db.session.commit()
             flash(f"{doc.label} emailed to {form['to']}.", "ok")
             return redirect(back_url)
-    pdf_url = url_for({"estimate": "estimates.pdf", "invoice": "invoices.pdf", "order": "orders.pdf"}[kind],
-                      **{{"estimate": "eid", "invoice": "iid", "order": "oid"}[kind]: doc.id}, download=1)
+    pdf_url = url_for({"estimate": "estimates.pdf", "invoice": "invoices.pdf", "order": "orders.pdf",
+                       "contract": "contracts.pdf"}[kind],
+                      **{{"estimate": "eid", "invoice": "iid", "order": "oid", "contract": "cid"}[kind]: doc.id},
+                      download=1)
     return render_template("email.html", doc=doc, kind=kind, form=form, error=error, back_url=back_url,
                            configured=mailer.is_configured(co), pdf_url=pdf_url)

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Contracts{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('settings.index') }}">Settings</a></div>
+<h1 style="margin-bottom:6px">Contract templates</h1>
+<div class="flash info">These are <b>starter templates</b> written for a Texas contractor. They include the Texas insurance-deductible notice and the 3-day right-to-cancel notice for in-home sales. They aren't legal advice: <b>have your attorney review them</b> before you use them with customers.</div>
+{% for co in companies %}
+<div class="card flush">
+  <div class="cardhead" style="padding:14px 16px 4px"><h2>{{ co.name }}</h2>
+    <form method="post" action="{{ url_for('contracts.template_new') }}">{{ csrf_field() }}<input type="hidden" name="company_id" value="{{ co.id }}"><button class="btn sm">+ New template</button></form></div>
+  <table class="list">
+    {% for t in tpls if t.company_id == co.id %}
+    <tr class="click" data-href="{{ url_for('contracts.template_edit', tid=t.id) }}" style="{{ 'opacity:.5' if not t.active }}">
+      <td><b>{{ t.name }}</b>{% if not t.active %} <span class="badge void">hidden</span>{% endif %}
+        <div class="small muted">Boards: {{ t.boards.replace(',', ', ') }}{% if t.marks_sold %} · signing marks the job sold{% endif %}</div></td>
+    </tr>
+    {% else %}<tr><td class="empty">No templates.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endfor %}
+{% endblock %}

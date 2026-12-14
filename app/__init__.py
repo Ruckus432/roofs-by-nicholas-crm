@@ -88,11 +88,11 @@ def create_app(config=None):
     login_manager.init_app(app)
 
     from . import models  # noqa: F401
-    from .routes import (auth, contact, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
+    from .routes import (auth, contact, contracts, customers, dashboard, estimates, files, invoices, jobs, money, orders, schedule,
                          settings, sign)
 
     for bp in (auth.bp, dashboard.bp, customers.bp, jobs.bp, estimates.bp, invoices.bp, settings.bp, files.bp,
-               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp):
+               schedule.bp, orders.bp, money.bp, sign.bp, contact.bp, contracts.bp):
         app.register_blueprint(bp)
 
     _register_csrf(app)
@@ -106,6 +106,8 @@ def create_app(config=None):
         from .models import ensure_boards, ensure_stage_groups
         ensure_boards()
         ensure_stage_groups()
+        from .contracts import ensure_contract_templates
+        ensure_contract_templates()
 
     return app
 

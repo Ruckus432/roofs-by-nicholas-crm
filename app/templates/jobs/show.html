@@ -39,7 +39,7 @@
 
 <nav class="jtabs">
   {% for key, label in tabs %}
-  {% set n = {'photos': job.photos|length, 'documents': job.documents|length, 'estimates': job.estimates|length,
+  {% set n = {'photos': job.photos|length, 'documents': job.documents|length, 'estimates': job.estimates|length + job.contracts|length,
               'orders': job.orders|length, 'tasks': job.open_tasks|length}.get(key) %}
   <a href="{{ url_for('jobs.show', jid=job.id, tab=key) }}" class="{{ 'on' if tab == key }}">{{ label }}{% if n %} <span class="n">{{ n }}</span>{% endif %}</a>
   {% endfor %}

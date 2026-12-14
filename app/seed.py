@@ -84,6 +84,8 @@ def seed_defaults():
     from .models import ensure_boards, ensure_stage_groups
     ensure_boards()
     ensure_stage_groups()
+    from .contracts import ensure_contract_templates
+    ensure_contract_templates()
 
 
 BRAND_DIR = os.path.join(os.path.dirname(__file__), "brand")

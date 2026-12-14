@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('contracts.templates') }}">Contract templates</a></div>
+<h1 style="margin-bottom:6px">{{ t.name }} <span class="muted" style="font-weight:400">· {{ t.company.name }}</span></h1>
+<form method="post" class="card">{{ csrf_field() }}
+  <div class="field"><label>Name</label><input type="text" name="name" value="{{ t.name }}" required></div>
+  <div class="field"><label>Offered on boards</label>
+    {% for k, l, c in boards %}<label class="check" style="display:inline-flex;margin-right:14px"><input type="checkbox" name="boards" value="{{ k }}" {{ 'checked' if k in (t.boards or '') }}> {{ l }}</label>{% endfor %}</div>
+  <label class="check"><input type="checkbox" name="marks_sold" value="1" {{ 'checked' if t.marks_sold }}> Signing this contract marks the job sold (moves it to Approved and accepts the estimate)</label>
+  <label class="check" style="margin:6px 0 12px"><input type="checkbox" name="active" value="1" {{ 'checked' if t.active }}> Active</label>
+  <div class="field"><label>Contract text</label><textarea name="body" rows="28" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">{{ t.body }}</textarea>
+    <div class="hint">One paragraph per line. <code>## Heading</code> · <code>[INITIAL] paragraph</code> (customer must initial) · <code>**bold notice**</code> · <code>- bullet</code><br>
+      Filled in automatically: {customer_name} {property_address} {company} {company_address} {company_phone} {price} {deductible} {carrier} {claim_number} {date} {scope} {estimate_number} {rep_name}</div></div>
+  <div style="display:flex;gap:8px"><button class="btn primary">Save</button>
+    <button class="btn danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this template?')">Delete</button>
+    <a class="btn link" href="{{ url_for('contracts.templates') }}">Cancel</a></div>
+</form>
+{% endblock %}

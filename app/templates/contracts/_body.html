@@ -1,0 +1,15 @@
+{# Renders a contract's blocks. mode: 'pdf' (initials shown or blank box) or 'sign' (initial inputs) #}
+{% macro contract_body(c, mode='pdf') -%}
+{% for b in c.blocks %}
+  {% if b[0] == 'h' %}<h2 class="sec ch">{{ b[1] }}</h2>
+  {% elif b[0] == 'b' %}<p class="cnotice"><b>{{ b[1] }}</b></p>
+  {% elif b[0] == 'li' %}<div class="cli">• {{ b[1] }}</div>
+  {% elif b[0] == 'i' %}
+    <div class="cinit">
+      <div class="ctext">{{ b[1] }}</div>
+      {% if mode == 'sign' %}<label class="ibox"><span>Initials</span><input type="text" name="init_{{ b[2] }}" maxlength="5" required autocomplete="off" data-init></label>
+      {% else %}<div class="ibox"><span>Initials</span><b>{{ c.initials if c.is_signed else '' }}</b></div>{% endif %}
+    </div>
+  {% else %}<p class="cp">{{ b[1] }}</p>{% endif %}
+{% endfor %}
+{%- endmacro %}

@@ -528,3 +528,72 @@ def test_call_text_email_logging(app, client, monkeypatch):
     # custom templates per company
     post(client, "/settings/company/1", dict(name="Roofs by Nicholas", text_templates="Hey {first_name}, it's {my_name}"))
     assert client.get("/jobs/1/texts").json["templates"] == ["Hey Jane, it's Greg"]
+
+
+def test_contracts_fill_sign_initials_and_pdf(app, client):
+    make_job(client, insurance=True)
+    make_estimate(client)
+    from app.models import Contract, ContractTemplate
+    with app.app_context():
+        names = [t.name for t in ContractTemplate.query.filter_by(company_id=1).all()]
+        tpl = ContractTemplate.query.filter_by(company_id=1, name="Roofing Contract").one()
+        ins_tpl = ContractTemplate.query.filter_by(company_id=1, name="Insurance Restoration Agreement").one()
+        job = db.session.get(Job, 1)
+        offered = [t.name for t in job.company_contract_templates]
+    assert names == ["Insurance Restoration Agreement", "Roofing Contract", "Inspection Agreement"]
+    assert "Inspection Agreement" not in offered and "Roofing Contract" in offered  # insurance job
+    assert "Edit contract templates" in client.get("/jobs/1?tab=estimates").get_data(as_text=True)
+
+    r = post(client, "/contracts/new", dict(job_id=1, template_id=tpl.id))
+    assert r.status_code == 302
+    with app.app_context():
+        c = Contract.query.one()
+        assert "Jane Doe" in c.body and "12 Elm St" in c.body and "{" not in c.body
+        assert "Texas law requires a person insured" in c.body and "third business day" in c.body
+        assert c.initial_count == 2 and c.number == "C-1001"
+        total = db.session.get(Estimate, 1).total_cents
+        assert f"${total / 100:,.2f}" in c.body
+    assert client.get(f"/contracts/{c.id}").status_code == 200
+    assert client.get(f"/contracts/{c.id}/pdf").data[:4] == b"%PDF"
+    assert client.get(f"/contracts/{c.id}/email").status_code == 200
+
+    r = client.get(f"/contracts/{c.id}/sign")
+    token = re.search(r"/c/([^?]+)", r.location).group(1)
+    page = client.get(f"/c/{token}?in_person=1").get_data(as_text=True)
+    assert page.count('name="init_') == 2
+    from test_features import _sig_png
+    r = post(client, f"/c/{token}", dict(name="Jane Doe", initials="JD", init_1="JD", agree="1",
+                                       signature=_sig_png(), in_person="1"))
+    assert "Initial each paragraph" in r.get_data(as_text=True)
+    r = post(client, f"/c/{token}", dict(name="Jane Doe", initials="jd", init_1="JD", init_2="JD", agree="1",
+                                       signature=_sig_png(), in_person="1"))
+    assert r.status_code == 302
+    with app.app_context():
+        c = Contract.query.one()
+        assert c.is_signed and c.initials == "JD" and c.status == "signed"
+        assert c.job.stage.name == "Approved"  # roofing contract marks the job sold
+        assert db.session.get(Estimate, 1).status == "accepted"
+    assert client.get(f"/contracts/{c.id}/pdf").data[:4] == b"%PDF"
+    assert "Signed by Jane Doe" in client.get(f"/contracts/{c.id}").get_data(as_text=True)
+    # signed contracts can't be edited or deleted
+    assert client.get(f"/contracts/{c.id}/edit").status_code == 302
+    post(client, f"/contracts/{c.id}/delete")
+    with app.app_context():
+        assert Contract.query.count() == 1
+    # contingency agreement doesn't mark sold; void hides the link
+    post(client, "/contracts/new", dict(job_id=1, template_id=ins_tpl.id))
+    with app.app_context():
+        c2 = Contract.query.filter_by(title="Insurance Restoration Agreement").one()
+        assert c2.marks_sold is False and c2.initial_count == 4
+    client.get(f"/contracts/{c2.id}/sign")
+    with app.app_context():
+        tok2 = db.session.get(Contract, c2.id).sign_token
+    post(client, f"/contracts/{c2.id}/void")
+    assert client.get(f"/c/{tok2}").status_code == 404
+    # template editor
+    assert client.get("/settings/contracts").status_code == 200
+    r = post(client, f"/settings/contracts/{tpl.id}", dict(name="Roofing Contract", body="## Test\n[INITIAL] Hello {customer_name}",
+                                                          boards=["retail"], active="1"))
+    with app.app_context():
+        t = db.session.get(ContractTemplate, tpl.id)
+        assert t.boards == "retail" and not t.marks_sold

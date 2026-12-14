@@ -512,6 +512,11 @@ class Job(db.Model):
         return True
 
     @property
+    def company_contract_templates(self):
+        return [t for t in ContractTemplate.query.filter_by(company_id=self.company_id, active=True)
+                .order_by(ContractTemplate.position).all() if t.in_board(self.board)]
+
+    @property
     def board_label(self):
         return BOARD_LABELS.get(self.board or ("insurance" if self.is_insurance else "retail"), "")
 
@@ -987,6 +992,86 @@ class Supplement(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow)
 
     job = db.relationship("Job", back_populates="supplements")
+
+
+# ---------------------------------------------------------------- contracts
+class ContractTemplate(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey("company.id"), nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    boards = db.Column(db.String(60), default="insurance,retail")  # which boards offer it
+    marks_sold = db.Column(db.Boolean, default=False)  # signing moves the job to Approved
+    active = db.Column(db.Boolean, default=True)
+    position = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    company = db.relationship("Company")
+
+    def in_board(self, board):
+        return not board or board in (self.boards or "").split(",")
+
+
+class Contract(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    job_id = db.Column(db.Integer, db.ForeignKey("job.id"), nullable=False)
+    template_id = db.Column(db.Integer, db.ForeignKey("contract_template.id"))
+    estimate_id = db.Column(db.Integer, db.ForeignKey("estimate.id"))
+    number = db.Column(db.String(30))
+    title = db.Column(db.String(160), nullable=False)
+    body = db.Column(db.Text, nullable=False)  # filled-in text, frozen once sent
+    price_cents = db.Column(db.Integer)
+    marks_sold = db.Column(db.Boolean, default=False)
+    status = db.Column(db.String(12), default="draft")  # draft / sent / signed / void
+    issue_date = db.Column(db.Date, default=date.today)
+    sign_token = db.Column(db.String(64), unique=True)
+    signature_png = db.Column(db.LargeBinary)
+    signed_name = db.Column(db.String(120))
+    initials = db.Column(db.String(12))
+    signed_at = db.Column(db.DateTime)
+    signed_ip = db.Column(db.String(64))
+    signed_in_person = db.Column(db.Boolean, default=False)
+    sent_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    job = db.relationship("Job", backref=db.backref("contracts", order_by="Contract.created_at.desc()",
+                                                    cascade="all, delete-orphan"))
+    template = db.relationship("ContractTemplate")
+    estimate = db.relationship("Estimate")
+
+    @property
+    def label(self):
+        return f"{self.title} {self.number}"
+
+    @property
+    def is_signed(self):
+        return bool(self.signature_png and self.signed_at)
+
+    @property
+    def blocks(self):
+        """Parse the body into blocks: ("h", text) heading, ("b", text) bold notice,
+        ("i", text, n) paragraph needing initials (n = 1, 2, ...), ("p", text) paragraph, ("li", text) bullet."""
+        out, n = [], 0
+        for raw in (self.body or "").split("\n"):
+            line = raw.rstrip()
+            if not line.strip():
+                continue
+            if line.startswith("## "):
+                out.append(("h", line[3:].strip()))
+            elif line.startswith("[INITIAL]"):
+                n += 1
+                out.append(("i", line[len("[INITIAL]"):].strip(), n))
+            elif line.startswith("**") and line.endswith("**") and len(line) > 4:
+                out.append(("b", line[2:-2].strip()))
+            elif line.lstrip().startswith(("- ", "• ")):
+                out.append(("li", line.lstrip()[2:].strip()))
+            else:
+                out.append(("p", line.strip()))
+        return out
+
+    @property
+    def initial_count(self):
+        return sum(1 for b in self.blocks if b[0] == "i")
 
 
 # ---------------------------------------------------------------- numbering

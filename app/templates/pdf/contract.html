@@ -1,0 +1,44 @@
+{% extends "pdf/base.html" %}
+{% from "contracts/_body.html" import contract_body %}
+{% block style %}
+  .big-title { font-size: 17pt; font-weight: bold; color: {{ co.color_primary }}; letter-spacing: .05em; margin: 0 0 2pt; text-transform: uppercase; }
+  .ch { margin-top: 12pt; }
+  .cp { margin: 0 0 5pt; }
+  .cli { margin: 0 0 3pt 10pt; }
+  .cnotice { border: 1.25pt solid #222; padding: 6pt 8pt; font-size: 12pt; line-height: 1.35; margin: 4pt 0 6pt; page-break-inside: avoid; }
+  .cinit { display: table; width: 100%; margin: 0 0 6pt; page-break-inside: avoid; }
+  .ctext { display: table-cell; padding-right: 10pt; vertical-align: top; }
+  .ibox { display: table-cell; width: 52pt; vertical-align: top; text-align: center; }
+  .ibox span { display: block; font-size: 6.5pt; color: {{ co.color_gray }}; text-transform: uppercase; }
+  .ibox b { display: block; border: 0.75pt solid #444; height: 18pt; line-height: 18pt; font-size: 11pt; }
+{% endblock %}
+{% block body %}
+<div class="big-title">{{ doc.title }}</div>
+<div style="color:{{ co.color_gray }};margin-bottom:6pt">Contract {{ doc.number }}{% if doc.estimate %} · Estimate {{ doc.estimate.number }}{% endif %}</div>
+{{ contract_body(doc, 'pdf') }}
+
+<div class="keep">
+<h2 class="sec">Signatures</h2>
+<div class="sign">
+  {% if signature %}
+  <div class="srow">
+    <div class="scell" style="width:44%"><img src="{{ signature }}" style="height:38pt;max-width:100%;display:block;margin:-14pt 0 -4pt"><div class="line"></div><div class="cap">Owner / customer signature</div></div>
+    <div class="scell" style="width:27%"><div class="sigtxt">{{ doc.signed_name }}</div><div class="line"></div><div class="cap">Printed name</div></div>
+    <div class="scell" style="width:21%"><div class="sigtxt">{{ doc.signed_at|numdate }}</div><div class="line"></div><div class="cap">Date</div></div>
+  </div>
+  <div class="cap" style="margin-top:3pt">Signed electronically {{ 'in person' if doc.signed_in_person else 'online' }} on {{ doc.signed_at|long_date }}{% if doc.signed_ip and not doc.signed_in_person %} from {{ doc.signed_ip }}{% endif %}.</div>
+  {% else %}
+  <div class="srow">
+    <div class="scell" style="width:44%"><div class="line"></div><div class="cap">Owner / customer signature</div></div>
+    <div class="scell" style="width:27%"><div class="line"></div><div class="cap">Printed name</div></div>
+    <div class="scell" style="width:21%"><div class="line"></div><div class="cap">Date</div></div>
+  </div>
+  {% endif %}
+  <div class="srow">
+    <div class="scell" style="width:44%"><div class="line"></div><div class="cap">{{ co.name }}, authorized representative</div></div>
+    <div class="scell" style="width:27%"><div class="sigtxt">{{ co.prepared_by or '' }}</div><div class="line"></div><div class="cap">Printed name</div></div>
+    <div class="scell" style="width:21%"><div class="line"></div><div class="cap">Date</div></div>
+  </div>
+</div>
+</div>
+{% endblock %}
