@@ -99,3 +99,33 @@ def db_user(uid):
 def client_csrf(client):
     with client.session_transaction() as s:
         return s["_csrf"]
+
+
+def test_tall_city_contact_details(tmp_path):
+    from app import create_app, db
+    from app.models import Company
+
+    app = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path}/c.db", "TESTING": True})
+    with app.app_context():
+        from app.seed import seed_defaults
+        seed_defaults()
+        tce = Company.query.filter_by(name="Tall City Exteriors").one()
+        rbn = Company.query.filter_by(name="Roofs by Nicholas").one()
+        assert tce.address == rbn.address == "10204 FM 307, Midland, TX"
+        assert tce.office_phone == "(432) 279-1900"
+        assert tce.website == "tallcityexteriors.com" and tce.email == "greg@tallcityexteriors.com"
+        tce.website = None
+        # an older install with the placeholder gets fixed on startup; typed-in values are left alone
+        tce.address, tce.office_phone = "Midland, TX", None
+        rbn.office_phone = "(432) 520-7348"
+        db.session.commit()
+    app2 = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path}/c.db", "TESTING": True})
+    with app2.app_context():
+        tce = Company.query.filter_by(name="Tall City Exteriors").one()
+        assert tce.address == "10204 FM 307, Midland, TX" and tce.office_phone == "(432) 279-1900"
+        assert tce.website == "tallcityexteriors.com"
+        tce.office_phone = "(432) 555-0000"
+        db.session.commit()
+    app3 = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path}/c.db", "TESTING": True})
+    with app3.app_context():
+        assert Company.query.filter_by(name="Tall City Exteriors").one().office_phone == "(432) 555-0000"

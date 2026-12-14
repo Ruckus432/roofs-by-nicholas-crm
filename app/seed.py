@@ -57,7 +57,7 @@ def seed_defaults():
         db.session.add(Company(
             name="Roofs by Nicholas", short_name="Roofing", trade="Roofing",
             tagline="The Roofing Company You Rely On",
-            address="10204 FM 307, Midland, TX",
+            address=SHARED_ADDRESS,
             office_phone="(432) 520-7348", cell_phone="(432) 634-7216",
             email="greg@roofsbynicholas.com", website="roofsbynicholas.com",
             prepared_by="Gregory Niehenke", mascot_caption="We top 'em all",
@@ -70,8 +70,8 @@ def seed_defaults():
         ))
         db.session.add(Company(
             name="Tall City Exteriors", short_name="Fencing", trade="Fencing",
-            tagline="", address="Midland, TX",
-            email="greg@tallcityexteriors.com", prepared_by="Gregory Niehenke",
+            tagline="", address=SHARED_ADDRESS, office_phone=TCE_PHONE,
+            email="greg@tallcityexteriors.com", website=TCE_WEBSITE, prepared_by="Gregory Niehenke",
             default_included=FENCE_INCLUDED, default_clarifications=FENCE_CLARIFICATIONS,
             default_exclusions=FENCE_EXCLUSIONS, default_terms=FENCE_TERMS,
             payment_instructions=PAYMENT_INSTRUCTIONS.format(name="Tall City Exteriors",
@@ -81,11 +81,40 @@ def seed_defaults():
         ))
     db.session.commit()
     ensure_brand_assets()
+    ensure_company_contacts()
     from .models import ensure_boards, ensure_stage_groups
     ensure_boards()
     ensure_stage_groups()
     from .contracts import ensure_contract_templates
     ensure_contract_templates()
+
+
+SHARED_ADDRESS = "10204 FM 307, Midland, TX"  # both companies work out of the same office
+TCE_PHONE = "(432) 279-1900"
+TCE_WEBSITE = "tallcityexteriors.com"
+
+
+def ensure_company_contacts():
+    """Fill in Tall City Exteriors' office address and phone if they're still the original placeholders.
+    Never overwrites something typed in Settings."""
+    co = Company.query.filter_by(name="Tall City Exteriors").first()
+    if not co:
+        return
+    changed = False
+    if (co.address or "").strip() in ("", "Midland, TX"):
+        co.address = SHARED_ADDRESS
+        changed = True
+    if not (co.office_phone or "").strip():
+        co.office_phone = TCE_PHONE
+        changed = True
+    if not (co.website or "").strip():
+        co.website = TCE_WEBSITE
+        changed = True
+    if not (co.email or "").strip():
+        co.email = "greg@tallcityexteriors.com"
+        changed = True
+    if changed:
+        db.session.commit()
 
 
 BRAND_DIR = os.path.join(os.path.dirname(__file__), "brand")
