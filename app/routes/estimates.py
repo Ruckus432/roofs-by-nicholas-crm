@@ -14,7 +14,8 @@ from .docs import email_view, pdf_response, read_pricing, replace_items, save_sc
 bp = Blueprint("estimates", __name__, url_prefix="/estimates")
 
 TEXT_FIELDS = ["title", "project_summary", "scope_of_work", "roof_areas", "unit_prices",
-               "included", "clarifications", "exclusions", "terms"]
+               "included", "clarifications", "exclusions", "terms",
+               "m_squares", "m_ridge_lf", "m_drip_lf", "m_valley_lf", "m_pipe_jacks", "m_vents", "m_vent_type"]
 
 
 def _get(eid):

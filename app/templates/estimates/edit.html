@@ -46,6 +46,19 @@
   <div class="card">
     <div class="field"><label>Unit prices / alternates</label><textarea name="unit_prices" placeholder="Decking replacement (per 4x8 sheet) | $85.00&#10;Upgrade to impact-resistant shingles | add $2,400.00">{{ est.unit_prices or '' }}</textarea>
       <div class="hint">One per line: description | price. These aren't added to the total.</div></div>
+    {% if est.show_measurements %}
+    <div class="field"><label>Roof measurements (listed under Included)</label>
+      <div class="grid g4 measure">
+        <div class="field"><label class="small">Squares</label><input type="text" name="m_squares" value="{{ est.m_squares or '' }}" inputmode="decimal"></div>
+        <div class="field"><label class="small">Ridge (LF)</label><input type="text" name="m_ridge_lf" value="{{ est.m_ridge_lf or '' }}" inputmode="decimal"></div>
+        <div class="field"><label class="small">Drip edge (LF)</label><input type="text" name="m_drip_lf" value="{{ est.m_drip_lf or '' }}" inputmode="decimal"></div>
+        <div class="field"><label class="small">Valley (LF)</label><input type="text" name="m_valley_lf" value="{{ est.m_valley_lf or '' }}" inputmode="decimal"></div>
+        <div class="field"><label class="small">Pipe jacks</label><input type="text" name="m_pipe_jacks" value="{{ est.m_pipe_jacks or '' }}" inputmode="numeric"></div>
+        <div class="field"><label class="small">Vents</label><input type="text" name="m_vents" value="{{ est.m_vents or '' }}" inputmode="numeric"></div>
+        <div class="field" style="grid-column:span 2"><label class="small">Vent type</label><input type="text" name="m_vent_type" value="{{ est.m_vent_type or '' }}" placeholder="Ridge vent, turtle vents, turbines…"></div>
+      </div>
+      <div class="hint">Anything left empty prints as a blank line on the estimate so it can be filled in by hand.</div></div>
+    {% endif %}
     <div class="grid g2">
       <div class="field"><label>Included</label><textarea name="included" rows="6">{{ est.included or '' }}</textarea></div>
       <div class="field"><label>Clarifications</label><textarea name="clarifications" rows="6">{{ est.clarifications or '' }}</textarea></div>

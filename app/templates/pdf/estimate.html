@@ -65,7 +65,9 @@
 </table>
 {% endif %}
 
-{% if doc.included %}<div class="keep"><h2 class="sec">Included</h2><ul class="b">{% for ln in doc.included|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
+{% if doc.included or doc.show_measurements %}<div class="keep"><h2 class="sec">Included</h2><ul class="b">
+  {% if doc.show_measurements %}{% for val, words in doc.measurement_lines %}<li>{% if val %}<b>{{ val }}</b>{% else %}<span class="blank"></span>{% endif %} {{ words }}{% if loop.last %} {% if doc.m_vent_type %}<b>{{ doc.m_vent_type }}</b>{% else %}<span class="blank wide"></span>{% endif %}{% endif %}</li>{% endfor %}{% endif %}
+  {% for ln in (doc.included or '')|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
 {% if doc.clarifications %}<div class="keep"><h2 class="sec">Clarifications</h2><ul class="b">{% for ln in doc.clarifications|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
 {% if doc.exclusions %}<div class="keep"><h2 class="sec">Exclusions</h2><ul class="b">{% for ln in doc.exclusions|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}
 {% if doc.terms %}<div class="keep"><h2 class="sec">Terms</h2><ul class="b">{% for ln in doc.terms|lines %}<li>{{ ln }}</li>{% endfor %}</ul></div>{% endif %}

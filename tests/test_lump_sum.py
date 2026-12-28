@@ -211,3 +211,21 @@ def test_existing_estimates_upgrade_as_itemized(tmp_path):
     with b.app_context():
         est = db.session.get(Estimate, 1)
         assert est.pricing == "itemized" and est.total_cents == 100000
+
+
+def test_roof_measurements_in_included(app, client):
+    make_estimate(client, m_squares="32", m_ridge_lf="48", m_valley_lf="", m_pipe_jacks="3", m_vents="4",
+                  m_vent_type="", included="Permit")
+    with app.test_request_context():
+        from app.pdf import render_html
+        html = render_html(db.session.get(Estimate, 1), "estimate")
+    inc = html[html.index("Included</h2>"):]
+    assert "<b>32</b> squares of roofing" in inc and "<b>48</b> linear feet of ridge" in inc
+    assert '<span class="blank"></span> linear feet of drip edge' in inc
+    assert '<span class="blank"></span> linear feet of valley' in inc
+    assert "<b>3</b> pipe jacks" in inc and '<b>4</b> vents, type: <span class="blank wide"></span>' in inc
+    assert "<li>Permit</li>" in inc
+    assert 'name="m_squares" value="32"' in client.get("/estimates/1/edit").get_data(as_text=True)
+    post(client, "/estimates/1/duplicate", {})
+    with app.app_context():
+        assert db.session.get(Estimate, 2).m_ridge_lf == "48"

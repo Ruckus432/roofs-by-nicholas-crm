@@ -658,6 +658,9 @@ class DocMixin:
         return group_sections(self.items)
 
 
+MEASUREMENT_FIELDS = ["m_squares", "m_ridge_lf", "m_drip_lf", "m_valley_lf", "m_pipe_jacks", "m_vents", "m_vent_type"]
+
+
 class Estimate(DocMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     job_id = db.Column(db.Integer, db.ForeignKey("job.id"), nullable=False)
@@ -678,6 +681,14 @@ class Estimate(DocMixin, db.Model):
     terms = db.Column(db.Text)
     show_acceptance = db.Column(db.Boolean, default=True)
     scope_file_id = db.Column(db.Integer, db.ForeignKey("job_file.id"))  # optional scope document (PDF/Word)
+    # roof measurements listed under Included (blank = a line left to fill in)
+    m_squares = db.Column(db.String(20))
+    m_ridge_lf = db.Column(db.String(20))
+    m_drip_lf = db.Column(db.String(20))
+    m_valley_lf = db.Column(db.String(20))
+    m_pipe_jacks = db.Column(db.String(20))
+    m_vents = db.Column(db.String(20))
+    m_vent_type = db.Column(db.String(80))
     scope_file = db.relationship("JobFile")
 
     sign_token = db.Column(db.String(64), unique=True)
@@ -709,6 +720,18 @@ class Estimate(DocMixin, db.Model):
         self.signed_at = None
         self.signed_ip = None
         self.signed_in_person = False
+
+    @property
+    def show_measurements(self):
+        return self.job.company.trade == "Roofing" or any(getattr(self, f) for f in MEASUREMENT_FIELDS)
+
+    @property
+    def measurement_lines(self):
+        """(value or None, words) for the Included list; None shows as a blank to fill in."""
+        v = lambda f: (getattr(self, f) or "").strip() or None  # noqa: E731
+        return [(v("m_squares"), "squares of roofing"), (v("m_ridge_lf"), "linear feet of ridge"),
+                (v("m_drip_lf"), "linear feet of drip edge"), (v("m_valley_lf"), "linear feet of valley"),
+                (v("m_pipe_jacks"), "pipe jacks"), (v("m_vents"), "vents, type:")]
 
     @property
     def roof_area_rows(self):
