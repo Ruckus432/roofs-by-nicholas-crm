@@ -82,6 +82,7 @@ def seed_defaults():
     db.session.commit()
     ensure_brand_assets()
     ensure_company_contacts()
+    ensure_contract_conditions()
     from .models import ensure_boards, ensure_stage_groups
     ensure_boards()
     ensure_stage_groups()
@@ -92,6 +93,16 @@ def seed_defaults():
 SHARED_ADDRESS = "10204 FM 307, Midland, TX"  # both companies work out of the same office
 TCE_PHONE = "(432) 279-1900"
 TCE_WEBSITE = "tallcityexteriors.com"
+
+
+def ensure_contract_conditions():
+    """Roofs by Nicholas' terms & conditions (from its printed contract), filled in once if empty."""
+    co = Company.query.filter_by(name="Roofs by Nicholas").first()
+    if co and not (co.contract_conditions or "").strip():
+        path = os.path.join(os.path.dirname(__file__), "terms_roofs_by_nicholas.txt")
+        with open(path, encoding="utf-8") as f:
+            co.contract_conditions = f.read().strip()
+        db.session.commit()
 
 
 def ensure_company_contacts():

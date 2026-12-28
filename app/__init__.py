@@ -135,9 +135,10 @@ def create_app(config=None):
         _add_missing_columns()
         if not had_user_company:
             _assign_everyone_to_all_companies()
-        from .seed import ensure_brand_assets, ensure_company_contacts
+        from .seed import ensure_brand_assets, ensure_company_contacts, ensure_contract_conditions
         ensure_brand_assets()  # existing installs pick up the built-in logos
         ensure_company_contacts()
+        ensure_contract_conditions()
         from .models import ensure_boards, ensure_stage_groups
         ensure_boards()
         ensure_stage_groups()

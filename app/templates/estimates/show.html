@@ -24,6 +24,24 @@
   <form class="inline" method="post" action="{{ url_for('estimates.delete', eid=est.id) }}" data-confirm="Delete estimate {{ est.number }}?">{{ csrf_field() }}<button class="btn sm danger">Delete</button></form>
 </div>
 
+{% set combos = est.job.contracts|selectattr('estimate_id', 'equalto', est.id)|selectattr('combined')|rejectattr('status', 'equalto', 'void')|list %}
+{% set tpls = est.job.company_contract_templates %}
+<div class="card" id="contract">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <b style="margin-right:4px">Estimate &amp; contract</b>
+    {% for k in combos %}
+      <a class="btn sm {{ 'primary' if not k.is_signed }}" href="{{ url_for('contracts.show', cid=k.id) }}">{{ '✍ Signed: ' if k.is_signed else 'Open ' }}{{ k.title }} {{ k.number }}</a>
+    {% endfor %}
+    {% if tpls %}
+    <form class="inline" method="post" action="{{ url_for('contracts.new') }}" style="display:flex;gap:6px;align-items:center">{{ csrf_field() }}
+      <input type="hidden" name="estimate_id" value="{{ est.id }}"><input type="hidden" name="combined" value="1">
+      <select name="template_id" style="width:auto">{% for t in tpls %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+      <button class="btn sm {{ '' if combos else 'red' }}">{{ 'Make another' if combos else 'Make estimate & contract' }}</button></form>
+    {% endif %}
+  </div>
+  <p class="small muted" style="margin:6px 0 0">One document for the customer to sign: this estimate, the contract terms with initials, {{ est.job.company.name }}'s terms and conditions, and the signatures. It stays in step with this estimate until it's signed.</p>
+</div>
+
 <div class="card" id="sign">
   {% if est.is_signed %}
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">

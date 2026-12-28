@@ -10,12 +10,23 @@
   .ctext { display: table-cell; padding-right: 10pt; vertical-align: top; }
   .ibox { display: table-cell; width: 52pt; vertical-align: top; text-align: center; }
   .ibox span { display: block; font-size: 6.5pt; color: {{ co.color_gray }}; text-transform: uppercase; }
+  .conds { margin-top: 12pt; font-size: 8.5pt; line-height: 1.3; }
+  .conds h3.scopeh { font-size: 10pt; text-align: center; margin: 0 0 5pt; letter-spacing: .03em; }
+  .conds p.scopep { margin: 0 0 3.5pt; }
   .ibox b { display: block; border: 0.75pt solid #444; height: 18pt; line-height: 18pt; font-size: 11pt; }
 {% endblock %}
 {% block body %}
 <div class="big-title">{{ doc.title }}</div>
 <div style="color:{{ co.color_gray }};margin-bottom:6pt">Contract {{ doc.number }}{% if doc.estimate %} · Estimate {{ doc.estimate.number }}{% endif %}</div>
+{% if doc.combined and (doc.estimate_snapshot or doc.estimate) %}
+  {% if doc.estimate_snapshot %}{{ doc.estimate_snapshot|safe }}
+  {% else %}{% with doc=doc.estimate %}{% include "pdf/_estimate_body.html" %}{% endwith %}{% endif %}
+  <div style="page-break-before:always"></div>
+{% endif %}
 {{ contract_body(doc, 'pdf') }}
+{% if doc.conditions %}
+<div class="conds">{% set scope_text = doc.conditions %}{% include "pdf/_scope.html" %}</div>
+{% endif %}
 
 <div class="keep">
 <h2 class="sec">Signatures</h2>

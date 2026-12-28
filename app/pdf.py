@@ -151,6 +151,8 @@ def render_pdf(doc, kind):
     pdf = html_to_pdf(render_html(doc, kind))
     if kind == "estimate":
         pdf = _append_scope_pdf(doc, pdf)
+    elif kind == "contract" and getattr(doc, "combined", False) and doc.estimate:
+        pdf = _append_scope_pdf(doc.estimate, pdf)
     return pdf
 
 
@@ -179,5 +181,7 @@ def _append_scope_pdf(est, pdf):
 def pdf_filename(doc, kind):
     cust = (doc.job.customer.last_name or doc.job.customer.bill_to_name or "customer").replace(" ", "-")
     label = {"estimate": "Estimate", "invoice": "Invoice", "contract": "Contract"}.get(kind) or doc.kind_label.replace(" ", "-")
+    if kind == "contract" and getattr(doc, "combined", False):
+        label = "Estimate-Contract"
     safe = "".join(ch for ch in f"{label}-{doc.number}-{cust}" if ch.isalnum() or ch in "-_")
     return f"{safe}.pdf"

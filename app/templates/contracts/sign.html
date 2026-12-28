@@ -18,6 +18,26 @@
   .cinit .ctext { flex: 1; }
   .ibox { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; text-transform: uppercase; color: var(--gray); cursor: pointer; }
   .ibox input { width: 64px; height: 38px; text-align: center; font-weight: 700; font-size: 16px; border: 2px dashed #d98e04; border-radius: 6px; background: #fff; cursor: pointer; padding: 0; }
+  /* the estimate part of a combined estimate & contract */
+  .estdoc h2.sec { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: {{ co.color_primary }}; border-bottom: 2px solid {{ co.color_accent }}; padding-bottom: 3px; margin: 18px 0 8px; }
+  .estdoc h2.sec:first-child { margin-top: 0; }
+  .estdoc table.t { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 14px; }
+  .estdoc table.t th { background: {{ co.color_primary }}; color: #fff; text-align: left; padding: 6px 8px; font-size: 12px; text-transform: uppercase; }
+  .estdoc table.t td { padding: 6px 8px; border-bottom: 1px solid #e3e8ed; vertical-align: top; }
+  .estdoc td.lbl { background: {{ co.color_light }}; color: {{ co.color_primary }}; font-weight: 600; width: 34%; }
+  .estdoc .num { text-align: right; white-space: nowrap; }
+  .estdoc tr.totalbar td { background: {{ co.color_primary }}; color: #fff; font-weight: 800; font-size: 16px; }
+  .estdoc tr.minor td { color: var(--gray); }
+  .estdoc ul.b { margin: 0 0 8px; padding-left: 18px; }
+  .estdoc ul.b li::marker { color: {{ co.color_accent }}; }
+  .estdoc h3.scopeh { font-size: 14px; color: {{ co.color_primary }}; margin: 12px 0 4px; }
+  .estdoc p.scopep, .estdoc p.pre { margin: 0 0 6px; }
+  .estdoc span.blank { display: inline-block; width: 60px; border-bottom: 1px solid #333; }
+  .estdoc span.blank.wide { width: 130px; }
+  .estdoc .keep { break-inside: avoid; }
+  .conds { max-height: 420px; overflow-y: auto; font-size: 13px; line-height: 1.45; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fbfcfd; }
+  .conds h3.scopeh { text-align: center; font-size: 14px; margin: 0 0 8px; color: {{ co.color_primary }}; }
+  .conds p.scopep { margin: 0 0 6px; }
   .ibox input.done { border: 2px solid var(--ok); color: var(--ok); }
 </style>
 </head><body>
@@ -46,7 +66,14 @@
         <div class="hint">Then tap each <b>Initials</b> box below to initial that paragraph.</div></div>
     </div>
     {% endif %}
+    {% if c.combined and c.estimate %}
+    <div class="card estdoc">{% with doc=c.estimate, job=c.job, customer=c.job.customer %}{% include "pdf/_estimate_body.html" %}{% endwith %}</div>
+    {% endif %}
     <div class="card doc">{{ contract_body(c, 'sign') }}</div>
+    {% if c.conditions %}
+    <div class="card"><h2 style="margin-top:0">Terms and conditions</h2>
+      <div class="conds estdoc">{% set scope_text = c.conditions %}{% include "pdf/_scope.html" %}</div></div>
+    {% endif %}
     <div class="card">
       <h2>Sign</h2>
       <div class="field"><label>Your full name</label><input type="text" name="name" value="{{ request.form.get('name', (c.job.customer.first_name ~ ' ' ~ (c.job.customer.last_name or '')) if c.job.customer.first_name else '') }}" required autocomplete="name"></div>
@@ -55,7 +82,7 @@
       <div style="display:flex;justify-content:flex-end;margin:4px 0 10px"><button type="button" class="btn sm link" id="clear">Clear</button></div>
       <input type="hidden" name="signature" id="sig">
       <label class="check" style="font-weight:500;align-items:flex-start"><input type="checkbox" name="agree" value="1" required style="margin-top:2px">
-        <span>I have read and agree to this {{ c.title|lower }}. I agree that my electronic signature and initials are the same as my handwritten signature and initials.</span></label>
+        <span>I have read and agree to this {{ c.title|lower }}{% if c.conditions %}, including the terms and conditions{% endif %}. I agree that my electronic signature and initials are the same as my handwritten signature and initials.</span></label>
       <button class="btn red" style="width:100%;justify-content:center;margin-top:14px;padding:13px;font-size:16px">Sign</button>
     </div>
   </form>

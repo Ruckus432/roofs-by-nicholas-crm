@@ -62,6 +62,8 @@ class Company(db.Model):
     ms_account = db.Column(db.String(200))
     ms_token_cache = db.Column(db.Text)
     # online payments (Stripe)
+    # terms & conditions printed in every estimate & contract document ({company} = company name)
+    contract_conditions = db.Column(db.Text)
     stripe_secret_key = db.Column(db.Text)
     stripe_webhook_secret = db.Column(db.Text)
     stripe_account = db.Column(db.String(160))  # display name of the connected Stripe account
@@ -1112,6 +1114,11 @@ class Contract(db.Model):
     signed_ip = db.Column(db.String(64))
     signed_in_person = db.Column(db.Boolean, default=False)
     sent_at = db.Column(db.DateTime)
+    # estimate + contract in one document: the estimate's pages come first, then the contract terms
+    combined = db.Column(db.Boolean, default=False)
+    body_edited = db.Column(db.Boolean, default=False)  # hand-edited: stop refilling it from the template
+    estimate_snapshot = db.Column(db.Text)  # the estimate part as signed, frozen at signing
+    conditions = db.Column(db.Text)  # the company's terms & conditions as they read in this contract
     created_at = db.Column(db.DateTime, default=utcnow)
 
     job = db.relationship("Job", backref=db.backref("contracts", order_by="Contract.created_at.desc()",

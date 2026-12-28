@@ -4,6 +4,8 @@
 {% set job = est.job %}
 <div class="crumbs"><a href="{{ url_for('jobs.show', jid=job.id) }}">{{ job.customer.display_name }} · {{ job.title }}</a></div>
 <div class="pagehead"><div><h1>Estimate {{ est.number }}</h1><div class="muted">{{ job.company.name }} · <span class="badge {{ est.status }}">{{ est.status }}</span></div></div></div>
+{% set signed_combos = job.contracts|selectattr('estimate_id', 'equalto', est.id)|selectattr('combined')|selectattr('is_signed')|list %}
+{% if signed_combos %}<div class="flash info">This estimate was signed as part of {{ signed_combos[0].title }} {{ signed_combos[0].number }}. Changes here won't change the signed document; make a new estimate &amp; contract if the customer needs to sign the changes.</div>{% endif %}
 <form method="post" enctype="multipart/form-data">{{ csrf_field() }}
   <div class="card">
     <div class="grid g2">

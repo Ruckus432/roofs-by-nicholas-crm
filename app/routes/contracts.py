@@ -9,7 +9,7 @@ from flask import Blueprint, Response, abort, flash, redirect, render_template, 
 from flask_login import current_user, login_required
 
 from .. import db
-from ..contracts import fill
+from ..contracts import conditions_for, fill
 from ..models import Contract, ContractTemplate, Job, next_number
 from ..pdf import render_html
 from . import admin_required, form_bool, form_str
@@ -38,23 +38,50 @@ def _get(cid):
 @bp.route("/contracts/new", methods=["POST"])
 @login_required
 def new():
-    job = db.session.get(Job, request.form.get("job_id", type=int) or 0) or abort(400)
+    from ..models import Estimate
+
+    est = db.session.get(Estimate, request.form.get("estimate_id", type=int) or 0)
+    job = est.job if est else (db.session.get(Job, request.form.get("job_id", type=int) or 0) or abort(400))
     tpl = db.session.get(ContractTemplate, request.form.get("template_id", type=int) or 0) or abort(400)
-    accepted = [e for e in job.estimates if e.status == "accepted"]
-    est = (accepted or job.estimates or [None])[0]
-    c = Contract(job=job, template=tpl, estimate=est, number=next_number(Contract, "C"), title=tpl.name,
-                 body=fill(tpl.body, job, est, current_user), price_cents=est.total_cents if est else None,
-                 marks_sold=tpl.marks_sold)
+    if not est:
+        accepted = [e for e in job.estimates if e.status == "accepted"]
+        est = (accepted or job.estimates or [None])[0]
+    # with the estimate (one document) unless told otherwise; a pre-adjuster agreement stays on its own by default
+    wanted = request.form.getlist("combined")
+    combined = bool(est) and ("1" in wanted if wanted else tpl.marks_sold)
+    title = f"Estimate & {tpl.name}" if combined else tpl.name
+    c = Contract(job=job, template=tpl, estimate=est, number=next_number(Contract, "C"), title=title,
+                 body=fill(tpl.body, job, est, current_user, combined=combined),
+                 price_cents=est.total_cents if est else None, marks_sold=tpl.marks_sold or combined,
+                 combined=combined, conditions=conditions_for(job.company) if combined else None)
     db.session.add(c)
     job.log("contract", f"Started {c.title} {c.number}", current_user)
     db.session.commit()
     return redirect(url_for("contracts.show", cid=c.id))
 
 
+def refresh(c):
+    """Until it's signed, a combined estimate & contract follows the estimate (price, scope, dates):
+    its terms are refilled from the template unless someone edited them by hand."""
+    if c.is_signed or c.status == "void" or not c.combined or not c.estimate:
+        return
+    c.price_cents = c.estimate.total_cents
+    conds = conditions_for(c.job.company)
+    if conds != c.conditions:
+        c.conditions = conds
+    if c.template and not c.body_edited:
+        body = fill(c.template.body, c.job, c.estimate, None, combined=True)
+        if body != c.body:
+            c.body = body
+    if db.session.dirty:
+        db.session.commit()
+
+
 @bp.route("/contracts/<int:cid>")
 @login_required
 def show(cid):
     c = _get(cid)
+    refresh(c)
     sig_b64 = base64.b64encode(c.signature_png).decode() if c.is_signed else None
     sign_url = contract_signing_url(c) if c.sign_token and request.args.get("link") else None
     return render_template("contracts/show.html", c=c, preview=render_html(c, "contract"), sig_b64=sig_b64,
@@ -70,7 +97,10 @@ def edit(cid):
         return redirect(url_for("contracts.show", cid=c.id))
     if request.method == "POST":
         c.title = form_str("title") or c.title
-        c.body = (request.form.get("body") or "").replace("\r\n", "\n").strip() or c.body
+        new_body = (request.form.get("body") or "").replace("\r\n", "\n").strip() or c.body
+        if new_body != c.body:
+            c.body_edited = True
+        c.body = new_body
         db.session.commit()
         flash("Saved.", "ok")
         return redirect(url_for("contracts.show", cid=c.id))
@@ -80,14 +110,23 @@ def edit(cid):
 @bp.route("/contracts/<int:cid>/pdf")
 @login_required
 def pdf(cid):
-    return pdf_response(_get(cid), "contract", download=request.args.get("download") == "1")
+    c = _get(cid)
+    refresh(c)
+    return pdf_response(c, "contract", download=request.args.get("download") == "1")
 
 
 @bp.route("/contracts/<int:cid>/email", methods=["GET", "POST"])
 @login_required
 def email(cid):
     c = _get(cid)
-    return email_view(c, "contract", url_for("contracts.show", cid=c.id), lambda doc: None)
+    refresh(c)
+
+    def on_sent(doc):
+        if doc.combined and doc.estimate and doc.estimate.status == "draft":
+            doc.estimate.status = "sent"
+            doc.estimate.sent_at = datetime.utcnow()
+
+    return email_view(c, "contract", url_for("contracts.show", cid=c.id), on_sent)
 
 
 @bp.route("/contracts/<int:cid>/sign")
@@ -143,6 +182,7 @@ def sign_page(token):
     if not c or not token or c.status == "void":
         abort(404)
     in_person = request.values.get("in_person") == "1" and current_user.is_authenticated
+    refresh(c)
     error = None
     if request.method == "POST" and not c.is_signed:
         name = (request.form.get("name") or "").strip()
@@ -171,9 +211,14 @@ def sign_page(token):
             c.signed_ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "")[:64]
             c.signed_in_person = in_person
             c.status = "signed"
+            if c.combined and c.estimate:  # freeze the estimate part exactly as it was signed
+                est = c.estimate
+                c.estimate_snapshot = render_template("pdf/_estimate_body.html", doc=est, job=c.job,
+                                                      customer=c.job.customer, co=c.job.company)
+                c.price_cents = est.total_cents
             user = current_user if current_user.is_authenticated else None
             c.job.log("contract", f"{c.title} {c.number} signed {'in person' if in_person else 'online'} by {name}", user)
-            if c.marks_sold:
+            if c.marks_sold or c.combined:
                 c.job.advance_to("approved", user, f"{c.title} signed")
                 if c.estimate and c.estimate.status != "accepted":
                     c.estimate.status = "accepted"

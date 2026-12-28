@@ -57,6 +57,12 @@
   </div>
 
   <div class="card">
+    <h2>Estimate &amp; contract terms and conditions</h2>
+    <p class="small muted" style="margin-top:-6px">Printed in full in every combined estimate &amp; contract, before the signatures, and shown to the customer when they sign. {company} becomes the company name. Start a line with ## for a heading and number each term (1., 2., …).</p>
+    <div class="field"><textarea name="contract_conditions" rows="14" style="font-size:13px">{{ co.contract_conditions or '' }}</textarea></div>
+  </div>
+
+  <div class="card">
     <h2>Invoices</h2>
     <div class="field" style="max-width:240px"><label>Payment due (days after invoice)</label><input type="number" name="invoice_due_days" value="{{ co.invoice_due_days or 0 }}" min="0"></div>
     <div class="field"><label>How to pay</label><textarea name="payment_instructions" rows="5">{{ co.payment_instructions or '' }}</textarea><div class="hint">Shown on every invoice and in the invoice email.</div></div>

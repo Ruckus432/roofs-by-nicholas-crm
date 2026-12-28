@@ -22,7 +22,8 @@
 <div class="filters">
   {% if tpls %}
   <form method="post" action="{{ url_for('contracts.new') }}" style="display:flex;gap:8px">{{ csrf_field() }}<input type="hidden" name="job_id" value="{{ job.id }}">
-    <select name="template_id" style="width:auto">{% for t in tpls %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+    <select name="template_id" style="width:auto" onchange="var c=this.form.querySelector('input[type=checkbox][name=combined]'); if (c) c.checked = this.selectedOptions[0].dataset.sold === '1';">{% for t in tpls %}<option value="{{ t.id }}" data-sold="{{ '1' if t.marks_sold else '0' }}">{{ t.name }}</option>{% endfor %}</select>
+    {% if job.estimates %}<label class="check small" style="white-space:nowrap"><input type="hidden" name="combined" value="0"><input type="checkbox" name="combined" value="1" {{ 'checked' if tpls[0].marks_sold }}> With the estimate (one document)</label>{% endif %}
     <button class="btn primary">+ New contract</button></form>
   {% endif %}
   {% if current_user.is_admin %}<a class="btn sm link" href="{{ url_for('contracts.templates') }}">Edit contract templates</a>{% endif %}

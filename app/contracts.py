@@ -122,7 +122,11 @@ def _money(cents):
     return f"${cents / 100:,.2f}" if cents is not None else "________"
 
 
-def fill(template_body, job, estimate=None, user=None):
+def conditions_for(co):
+    return (co.contract_conditions or "").replace("{company}", co.name).strip() or None
+
+
+def fill(template_body, job, estimate=None, user=None, combined=False):
     co, c = job.company, job.customer
     scope_lines = []
     if estimate:
@@ -131,6 +135,8 @@ def fill(template_body, job, estimate=None, user=None):
         scope_lines = as_plain_lines(estimate.scope_of_work)
         if not scope_lines and not estimate.is_lump:
             scope_lines = [f"- {s[0]}" for s in estimate.sections]
+    if combined and estimate:
+        scope_lines = ["- As described in the Scope of Work section of this document."]
     values = {
         "customer_name": c.bill_to_name or c.display_name,
         "property_address": ", ".join(p for p in [job.street, job.city_line] if p),
