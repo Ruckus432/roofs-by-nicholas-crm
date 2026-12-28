@@ -34,6 +34,55 @@ def read_items(item_cls):
     return items
 
 
+def read_pricing(doc, item_cls):
+    """Pricing from the edit form: lump sum (job total) or line items. Switching keeps the amount."""
+    from . import parse_money
+
+    mode = request.form.get("pricing")
+    if mode not in ("lump", "itemized"):
+        mode = doc.pricing or "lump"
+    if mode == "lump":
+        if doc.pricing == "itemized" and doc.items and "lump_sum" not in request.form:
+            doc.lump_sum_cents = sum(i.total_cents for i in doc.items)  # switching over: carry the total
+        elif "lump_sum" in request.form:
+            doc.lump_sum_cents = max(0, parse_money(request.form.get("lump_sum")) or 0)
+        doc.pricing = "lump"
+        if "item_desc" in request.form:
+            replace_items(doc, item_cls)  # kept on file only if posted; not used for the total
+    else:
+        doc.pricing = "itemized"
+        replace_items(doc, item_cls)
+
+
+SCOPE_EXT = (".pdf", ".doc", ".docx")
+
+
+def save_scope_file(est):
+    """Attach / replace / remove the estimate's scope document (stored with the job's Documents)."""
+    from flask_login import current_user
+
+    from ..files import UploadError, save_upload
+    from ..models import JobFile
+
+    if request.form.get("remove_scope_file"):
+        est.scope_file_id = None
+    pick = request.form.get("scope_file_pick", type=int)
+    if pick:
+        f = db.session.get(JobFile, pick)
+        if f and f.job_id == est.job_id and (f.original_name or "").lower().endswith(SCOPE_EXT):
+            est.scope_file_id = f.id
+    storage = request.files.get("scope_file")
+    if storage and storage.filename:
+        if not storage.filename.lower().endswith(SCOPE_EXT):
+            raise UploadError("The scope document has to be a PDF or Word file.")
+        info = save_upload(storage, est.job_id, "doc")
+        f = JobFile(kind="doc", category="Scope of work", uploaded_by_id=current_user.id, **info)
+        est.job.files.append(f)
+        db.session.flush()
+        est.scope_file_id = f.id
+        est.job.log("file", f"Attached scope document {f.original_name} to {est.label}", current_user)
+
+
 def replace_items(doc, item_cls):
     doc.items.clear()
     db.session.flush()
@@ -130,8 +179,16 @@ def email_view(doc, kind, back_url, on_sent):
         form = {k: (request.form.get(k) or "").strip() for k in ("to", "cc", "subject", "body")}
         try:
             pdf = render_pdf(doc, kind)
-            mailer.send(co, form["to"], form["subject"], form["body"], cc=form["cc"],
-                        attachments=[(pdf_filename(doc, kind), pdf, "application/pdf")])
+            attachments = [(pdf_filename(doc, kind), pdf, "application/pdf")]
+            extra = getattr(doc, "scope_file", None) if kind == "estimate" else None
+            if extra and not (extra.original_name or "").lower().endswith(".pdf"):  # Word scope goes along as-is
+                from ..files import read_bytes
+                try:
+                    attachments.append((extra.original_name, read_bytes(extra.stored_name),
+                                        extra.mime or "application/octet-stream"))
+                except OSError:
+                    pass
+            mailer.send(co, form["to"], form["subject"], form["body"], cc=form["cc"], attachments=attachments)
         except (mailer.MailError, PdfError) as e:
             error = str(e)
             db.session.add(EmailLog(job_id=doc.job_id, doc_type=kind, doc_id=doc.id, to=form["to"],

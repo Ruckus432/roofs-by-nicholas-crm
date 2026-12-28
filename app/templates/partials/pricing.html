@@ -1,0 +1,34 @@
+{# Price card for estimates and invoices. expects: doc, kind, cents_to_input #}
+{% set lump = doc.is_lump %}
+<div class="card" id="price">
+  <div class="cardhead" style="flex-wrap:wrap;gap:10px">
+    <h2 style="margin:0">{{ 'Job total' if kind == 'estimate' else 'Amount' }}</h2>
+    <div class="seg" role="radiogroup" aria-label="How this is priced">
+      <label class="{{ 'on' if lump }}"><input type="radio" name="pricing" value="lump" {{ 'checked' if lump }} hidden> Lump sum</label>
+      <label class="{{ 'on' if not lump }}"><input type="radio" name="pricing" value="itemized" {{ 'checked' if not lump }} hidden> Line items</label>
+    </div>
+  </div>
+  <div data-lump {{ 'hidden' if not lump }}>
+    <div class="field" style="max-width:340px">
+      <label for="lump_sum">{{ 'Job total for the work described' if kind == 'estimate' else 'Amount for this invoice' }}</label>
+      <div class="moneybox"><span>$</span><input type="text" id="lump_sum" name="lump_sum" inputmode="decimal" placeholder="0.00"
+        value="{{ cents_to_input(doc.lump_sum_cents) if doc.lump_sum_cents else '' }}" autocomplete="off"></div>
+      {% if kind == 'invoice' %}<div class="hint">Full amount, a deposit or a progress payment. Say which below.</div>{% endif %}
+    </div>
+  </div>
+  <div data-itemized {{ 'hidden' if lump }}>
+    {% set shared_totals = True %}
+    {% include "partials/items_editor.html" %}
+  </div>
+  <details class="small" {{ 'open' if doc.tax_rate or doc.discount_cents }}><summary>Sales tax or discount</summary>
+    <div class="grid g2" style="max-width:420px;margin-top:8px">
+      <div class="field"><label>Tax rate (%)</label><input type="text" name="tax_rate" value="{{ doc.tax_rate|qty if doc.tax_rate else '0' }}" inputmode="decimal"></div>
+      <div class="field"><label>Discount ($)</label><input type="text" name="discount" value="{{ cents_to_input(doc.discount_cents) if doc.discount_cents else '' }}" inputmode="decimal" placeholder="0.00"></div>
+    </div>
+  </details>
+  <div class="totals" style="margin-top:10px">
+    <div class="r" data-minor><span>Subtotal</span><b id="t-sub"></b></div>
+    <div class="r" data-minor><span>Tax</span><span id="t-tax"></span></div>
+    <div class="r big"><span>Total</span><span id="t-total"></span></div>
+  </div>
+</div>

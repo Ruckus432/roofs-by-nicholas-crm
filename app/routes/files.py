@@ -106,6 +106,9 @@ def delete(fid):
     job, kind = f.job, f.kind
     delete_stored(f)
     job.log("file", f"Deleted {'photo' if kind == 'photo' else 'document'} {f.original_name}", current_user)
+    from ..models import Estimate
+
+    Estimate.query.filter_by(scope_file_id=f.id).update({"scope_file_id": None})
     db.session.delete(f)
     db.session.commit()
     flash("Deleted.", "ok")

@@ -630,8 +630,19 @@ def group_sections(items):
 
 
 class DocMixin:
+    # "lump": one job total for the work described (the normal way); "itemized": priced line by line.
+    # Estimates/invoices made before lump-sum pricing existed are upgraded as "itemized" so nothing changes.
+    pricing = db.Column(db.String(10), default="lump", info={"upgrade_value": "itemized"})
+    lump_sum_cents = db.Column(db.Integer, default=0)
+
+    @property
+    def is_lump(self):
+        return (self.pricing or "lump") == "lump"
+
     @property
     def subtotal_cents(self):
+        if self.is_lump:
+            return self.lump_sum_cents or 0
         return sum(i.total_cents for i in self.items)
 
     @property
@@ -666,6 +677,8 @@ class Estimate(DocMixin, db.Model):
     exclusions = db.Column(db.Text)
     terms = db.Column(db.Text)
     show_acceptance = db.Column(db.Boolean, default=True)
+    scope_file_id = db.Column(db.Integer, db.ForeignKey("job_file.id"))  # optional scope document (PDF/Word)
+    scope_file = db.relationship("JobFile")
 
     sign_token = db.Column(db.String(64), unique=True)
     signature_png = db.Column(db.LargeBinary)
@@ -733,6 +746,7 @@ class Invoice(DocMixin, db.Model):
     tax_rate = db.Column(db.Float, default=0.0)
     discount_cents = db.Column(db.Integer, default=0)
     notes = db.Column(db.Text)
+    work_description = db.Column(db.Text)  # lump-sum invoices: what the amount is for
     payment_instructions = db.Column(db.Text)
     sent_at = db.Column(db.DateTime)
     pay_token = db.Column(db.String(64), index=True)  # customer's online payment link

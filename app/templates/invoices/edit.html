@@ -13,7 +13,15 @@
     </div>
   </div>
 
-  {% include "partials/items_editor.html" %}
+  <div class="card">
+    <h2>What this invoice is for</h2>
+    {% with field_name='work_description', value=inv.work_description, label='Description of the work', min_height=140,
+            placeholder='Roof replacement at 12 Elm St as described in estimate E-1001.\n\n- 50% deposit due at signing' %}
+      {% include "partials/scope_editor.html" %}
+    {% endwith %}
+  </div>
+
+  {% include "partials/pricing.html" %}
 
   <div class="card">
     <div class="field"><label>Notes to customer</label><textarea name="notes" placeholder="Optional. Shown above the totals.">{{ inv.notes or '' }}</textarea></div>

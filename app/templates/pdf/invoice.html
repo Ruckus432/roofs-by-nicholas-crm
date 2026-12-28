@@ -28,7 +28,15 @@
 </tr></table>
 
 <h2 class="sec">{{ doc.title or job.title }}</h2>
+{% if doc.is_lump %}
+{% if doc.work_description %}{% set scope_text = doc.work_description %}{% include "pdf/_scope.html" %}{% endif %}
+<table class="t keep" style="margin-top:6pt">
+  <thead><tr><th>Description</th><th class="num" style="width:22%">Amount</th></tr></thead>
+  <tbody><tr><td>{{ doc.title or job.title }}</td><td class="num">{{ doc.subtotal_cents|money }}</td></tr></tbody>
+</table>
+{% else %}
 {% include "pdf/_items.html" %}
+{% endif %}
 
 <table class="two keep" style="margin-top:8pt"><tr>
   <td>

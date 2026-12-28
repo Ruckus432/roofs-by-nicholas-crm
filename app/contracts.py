@@ -126,9 +126,10 @@ def fill(template_body, job, estimate=None, user=None):
     co, c = job.company, job.customer
     scope_lines = []
     if estimate:
-        scope_lines = [f"- {ln.strip().lstrip('-•*').strip()}" for ln in (estimate.scope_of_work or "").splitlines()
-                       if ln.strip()]
-        if not scope_lines:
+        from .scope import as_plain_lines
+
+        scope_lines = as_plain_lines(estimate.scope_of_work)
+        if not scope_lines and not estimate.is_lump:
             scope_lines = [f"- {s[0]}" for s in estimate.sections]
     values = {
         "customer_name": c.bill_to_name or c.display_name,

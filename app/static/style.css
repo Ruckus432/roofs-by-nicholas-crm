@@ -137,6 +137,14 @@ table.list tr.click:hover td { background: #f7f9fb; }
 .seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg a { padding: 6px 12px; text-decoration: none; color: var(--gray); font-size: 14px; font-weight: 500; }
 .seg a.on { background: var(--navy); color: #fff; }
+.seg label { padding: 7px 14px; color: var(--gray); font-size: 14px; font-weight: 600; cursor: pointer; margin: 0; }
+.seg label.on { background: var(--navy); color: #fff; }
+.moneybox { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding-left: 12px; }
+.moneybox span { font-size: 22px; font-weight: 700; color: var(--navy); }
+.moneybox input { border: 0 !important; font-size: 24px !important; font-weight: 700; color: var(--navy); padding: 10px 10px 10px 6px !important; box-shadow: none !important; width: 100%; background: transparent; }
+.scopebar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.scopebar button { font-size: 13px; }
+textarea.scope-doc { min-height: 320px; font-size: 15px; line-height: 1.5; }
 
 /* stage stepper on job page */
 .stepper { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -507,3 +515,4 @@ form.saved input, form.saved select { border-color: var(--ok); }
   .co-card-stats div:nth-child(n+4) { border-top: 1px solid var(--line); }
   .userlist .show-sm { display: block; }
 }
+.filechip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; background: var(--light, #EAF0F5); border-radius: 8px; margin-bottom: 6px; }

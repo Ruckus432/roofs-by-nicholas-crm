@@ -148,7 +148,32 @@ def html_to_pdf(html):
 
 
 def render_pdf(doc, kind):
-    return html_to_pdf(render_html(doc, kind))
+    pdf = html_to_pdf(render_html(doc, kind))
+    if kind == "estimate":
+        pdf = _append_scope_pdf(doc, pdf)
+    return pdf
+
+
+def _append_scope_pdf(est, pdf):
+    """Add the pages of an attached scope PDF to the end of the estimate."""
+    f = getattr(est, "scope_file", None)
+    if not f or not (f.original_name or "").lower().endswith(".pdf"):
+        return pdf
+    try:
+        import io
+
+        from pypdf import PdfReader, PdfWriter
+
+        from .files import read_bytes
+
+        out = PdfWriter()
+        out.append(PdfReader(io.BytesIO(pdf)))
+        out.append(PdfReader(io.BytesIO(read_bytes(f.stored_name))))
+        buf = io.BytesIO()
+        out.write(buf)
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001 - a bad or missing attachment shouldn't stop the estimate
+        return pdf
 
 
 def pdf_filename(doc, kind):

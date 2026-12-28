@@ -7,7 +7,7 @@ from .. import db
 from ..models import PAYMENT_METHODS, Invoice, InvoiceItem, Job, Payment, default_due, next_number
 from ..pdf import render_html
 from . import cents_to_input, form_date, form_str, parse_float, parse_money
-from .docs import email_view, pdf_response, replace_items
+from .docs import email_view, pdf_response, read_pricing, replace_items
 
 bp = Blueprint("invoices", __name__, url_prefix="/invoices")
 
@@ -37,7 +37,7 @@ def new():
     job = db.session.get(Job, request.form.get("job_id", type=int) or 0) or abort(400)
     co = job.company
     inv = Invoice(job=job, number=next_number(Invoice, "INV"), title=job.title,
-                  tax_rate=co.default_tax_rate or 0, due_date=default_due(co),
+                  tax_rate=co.default_tax_rate or 0, due_date=default_due(co), pricing="lump", lump_sum_cents=0,
                   payment_instructions=co.payment_instructions)
     db.session.add(inv)
     job.log("invoice", f"Started {inv.label}", current_user)
@@ -70,7 +70,9 @@ def edit(iid):
         inv.discount_cents = parse_money(request.form.get("discount")) or 0
         inv.notes = form_str("notes")
         inv.payment_instructions = form_str("payment_instructions")
-        replace_items(inv, InvoiceItem)
+        if "work_description" in request.form:
+            inv.work_description = form_str("work_description")
+        read_pricing(inv, InvoiceItem)
         db.session.commit()
         flash("Invoice saved.", "ok")
         if request.form.get("then") == "email":

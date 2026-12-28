@@ -16,7 +16,7 @@
     <div class="field"><label>CC</label><input type="text" name="cc" value="{{ form.cc }}" placeholder="{{ (doc.job.adjuster_email or '') if kind != 'order' else '' }}"></div>
     <div class="field"><label>Subject</label><input type="text" name="subject" value="{{ form.subject }}" required></div>
     <div class="field"><label>Message</label><textarea name="body" rows="12">{{ form.body }}</textarea></div>
-    <div class="small muted">📎 {{ doc.label }} PDF will be attached. {% if doc.job.company.email_bcc_self %}A copy goes to {{ doc.job.company.email }}.{% endif %}</div>
+    <div class="small muted">📎 {{ doc.label }} PDF will be attached{% if kind == 'estimate' and doc.scope_file %}{% if doc.scope_file.original_name.lower().endswith('.pdf') %}, with {{ doc.scope_file.original_name }} added at the end{% else %}, plus {{ doc.scope_file.original_name }}{% endif %}{% endif %}. {% if doc.job.company.email_bcc_self %}A copy goes to {{ doc.job.company.email }}.{% endif %}</div>
   </div>
   <div class="formbar">
     <button class="btn red" {{ 'disabled' if not configured }}>Send email</button>

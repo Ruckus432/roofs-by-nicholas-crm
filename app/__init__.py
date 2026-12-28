@@ -45,7 +45,7 @@ def _add_missing_columns():
                     continue
                 coltype = col.type.compile(dialect=db.engine.dialect)
                 conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {coltype}'))
-                default = getattr(col.default, "arg", None)
+                default = col.info.get("upgrade_value", getattr(col.default, "arg", None))
                 if default is not None and not callable(default):
                     conn.execute(text(f'UPDATE "{table.name}" SET "{col.name}" = :v'), {"v": default})
 
@@ -241,6 +241,12 @@ def _register_filters(app):
         if days < 30:
             return f"{days} days ago"
         return short_date(value)
+
+    from . import scope as _scope
+
+    app.add_template_filter(_scope.blocks, "scope_blocks")
+    app.add_template_filter(_scope.grouped, "scope_grouped")
+    app.add_template_filter(_scope.inline, "inline_bold")
 
     @app.template_filter("lines")
     def lines(text):

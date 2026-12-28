@@ -84,7 +84,7 @@ def stripe(monkeypatch):
 def make_invoice(client, amount="2500"):
     make_job(client)
     post(client, "/invoices/new", dict(job_id=1))
-    post(client, "/invoices/1/edit", dict(title="Roof", tax_rate="0", item_desc=["Roof replacement"],
+    post(client, "/invoices/1/edit", dict(title="Roof", tax_rate="0", pricing="itemized", item_desc=["Roof replacement"],
                                           item_qty=["1"], item_price=[amount], item_unit=[""], item_section=[""]))
     with client.application.app_context():
         assert Invoice.query.one().total_cents == int(amount) * 100

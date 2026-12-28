@@ -31,11 +31,14 @@
         tr.querySelector('.c-tot').textContent = hasDesc || t ? money(t) : '';
         if (hasDesc) sub += t;
       });
+      const lumpOn = document.querySelector('[name=pricing][value=lump]')?.checked;
+      if (lumpOn) sub = Math.round(num(document.querySelector('[name=lump_sum]')?.value) * 100);
       const rate = num(document.querySelector('[name=tax_rate]')?.value);
       const disc = Math.round(num(document.querySelector('[name=discount]')?.value) * 100);
       const tax = Math.round(sub * rate / 100);
       const set = (sel, v) => { const el = document.querySelector(sel); if (el) el.textContent = money(v); };
       set('#t-sub', sub); set('#t-tax', tax); set('#t-total', sub + tax - disc);
+      document.querySelectorAll('#price [data-minor]').forEach((r) => { r.hidden = !(tax || disc); });
     };
     const addRow = (section) => {
       const row = tpl.content.firstElementChild.cloneNode(true);
@@ -55,8 +58,26 @@
     body.addEventListener('click', (e) => {
       if (e.target.closest('.x')) { e.target.closest('tr').remove(); recalc(); }
     });
-    document.addEventListener('input', (e) => { if (e.target.closest('[data-items], .totals')) recalc(); });
-    if (!body.querySelector('tr')) addRow('');
+    document.addEventListener('input', (e) => { if (e.target.closest('[data-items], .totals, #price')) recalc(); });
+    // lump sum <-> line items
+    document.querySelectorAll('[name=pricing]').forEach((r) => r.addEventListener('change', () => {
+      const lump = document.querySelector('[name=pricing][value=lump]').checked;
+      document.querySelectorAll('#price .seg label').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
+      document.querySelector('[data-lump]').hidden = !lump;
+      document.querySelector('[data-itemized]').hidden = lump;
+      const ls = document.querySelector('[name=lump_sum]');
+      if (lump && ls && !num(ls.value)) {  // carry the line-item total over
+        let sub = 0;
+        body.querySelectorAll('tr').forEach((tr) => {
+          if (tr.querySelector('[name=item_desc]').value.trim()) sub += Math.round(num(tr.querySelector('[name=item_qty]').value) * Math.round(num(tr.querySelector('[name=item_price]').value) * 100));
+        });
+        if (sub) ls.value = (sub / 100).toFixed(2);
+      }
+      recalc();
+    }));
+    if (!body.querySelector('tr')) {
+      body.appendChild(tpl.content.firstElementChild.cloneNode(true));
+    }
     recalc();
     // grow textareas
     body.addEventListener('input', (e) => {

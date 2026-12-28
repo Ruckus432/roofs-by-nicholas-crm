@@ -1,0 +1,10 @@
+{# renders a scope-of-work document. expects: scope_text #}
+<div class="scope">
+{% for kind, t in scope_text|scope_grouped %}
+  {% if kind == 'h' %}<h3 class="scopeh">{{ t|inline_bold }}</h3>
+  {% elif kind == 'p' %}<p class="scopep">{{ t|inline_bold }}</p>
+  {% elif kind == 'ul' %}<ul class="b">{% for li in t %}<li>{{ li|inline_bold }}</li>{% endfor %}</ul>
+  {% elif kind == 'ol' %}<div class="scopeol">{% for li in t %}<p class="scopep">{{ li|inline_bold }}</p>{% endfor %}</div>
+  {% endif %}
+{% endfor %}
+</div>

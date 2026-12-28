@@ -7,3 +7,4 @@ waitress==3.0.2
 msal==1.39.0
 requests==2.34.2
 Pillow==12.3.0
+pypdf==6.21.4

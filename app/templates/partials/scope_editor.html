@@ -1,0 +1,37 @@
+{# Scope-of-work document editor. expects: field_name, value, label, placeholder #}
+<div class="field">
+  <label for="{{ field_name }}">{{ label }}</label>
+  <div class="scopebar" data-scopebar="{{ field_name }}">
+    <button type="button" class="btn sm" data-ins="## ">Heading</button>
+    <button type="button" class="btn sm" data-ins="- ">• Bullet</button>
+    <button type="button" class="btn sm" data-ins="1. ">1. Numbered</button>
+    <button type="button" class="btn sm" data-wrap="**"><b>B</b> Bold</button>
+  </div>
+  <textarea class="scope-doc" id="{{ field_name }}" name="{{ field_name }}" placeholder="{{ placeholder }}">{{ value or '' }}</textarea>
+  <div class="hint">Write it like a document. Start a line with <b>##</b> for a heading, <b>-</b> for a bullet or <b>1.</b> for a numbered step; wrap words in <b>**</b> for bold. Leave a blank line between paragraphs.</div>
+</div>
+<script>
+(function () {
+  const bar = document.querySelector('[data-scopebar="{{ field_name }}"]'), ta = document.getElementById('{{ field_name }}');
+  if (!bar || !ta) return;
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+    if (b.dataset.wrap) {
+      const w = b.dataset.wrap, mid = v.slice(s, en) || 'bold text';
+      ta.value = v.slice(0, s) + w + mid + w + v.slice(en);
+      ta.setSelectionRange(s + w.length, s + w.length + mid.length);
+    } else {
+      const ins = b.dataset.ins, ls = v.lastIndexOf('\n', s - 1) + 1;   // start of the current line
+      const line = v.slice(ls, v.indexOf('\n', s) === -1 ? v.length : v.indexOf('\n', s));
+      if (line.trim()) { ta.value = v.slice(0, ls) + ins + v.slice(ls); ta.setSelectionRange(s + ins.length, en + ins.length); }
+      else { ta.value = v.slice(0, s) + ins + v.slice(s); ta.setSelectionRange(s + ins.length, s + ins.length); }
+    }
+    ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const minH = {{ min_height|default(320) }};
+  ta.style.minHeight = minH + 'px';
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(minH, ta.scrollHeight + 4) + 'px'; };
+  ta.addEventListener('input', grow); grow();
+})();
+</script>

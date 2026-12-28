@@ -10,9 +10,10 @@
 </table>
 {% if doc.project_summary %}<p class="pre" style="margin-top:6pt">{{ doc.project_summary }}</p>{% endif %}
 
-{% if doc.scope_of_work %}
+{% if doc.scope_of_work or doc.scope_file %}
 <h2 class="sec">Scope of Work</h2>
-<ul class="b">{% for ln in doc.scope_of_work|lines %}<li>{{ ln }}</li>{% endfor %}</ul>
+{% if doc.scope_of_work %}{% set scope_text = doc.scope_of_work %}{% include "pdf/_scope.html" %}{% endif %}
+{% if doc.scope_file %}<p class="scopep" style="color:{{ co.color_gray }}">{% if doc.scope_file.original_name.lower().endswith('.pdf') %}The attached scope document ({{ doc.scope_file.original_name }}), included at the end of this estimate, is part of this scope of work.{% else %}The scope document {{ doc.scope_file.original_name }}, sent with this estimate, is part of this scope of work.{% endif %}</p>{% endif %}
 {% endif %}
 
 {% set areas = doc.roof_area_rows %}
@@ -26,6 +27,18 @@
 </table>
 {% endif %}
 
+{% if doc.is_lump %}
+<h2 class="sec">Estimate Summary</h2>
+<table class="t keep">
+  <thead><tr><th>Description</th><th class="num" style="width:22%">Amount</th></tr></thead>
+  <tbody>
+  <tr><td>{{ doc.title or job.title }}{% if doc.scope_of_work or doc.scope_file %}: complete scope of work as described above{% endif %}</td><td class="num">{{ doc.subtotal_cents|money }}</td></tr>
+  {% if doc.tax_cents %}<tr class="minor"><td style="text-align:right">Sales tax ({{ doc.tax_rate|qty }}%)</td><td class="num">{{ doc.tax_cents|money }}</td></tr>{% endif %}
+  {% if doc.discount_cents %}<tr class="minor"><td style="text-align:right">Discount</td><td class="num">-{{ doc.discount_cents|money }}</td></tr>{% endif %}
+  <tr class="totalbar"><td>TOTAL</td><td class="num">{{ doc.total_cents|money }}</td></tr>
+  </tbody>
+</table>
+{% else %}
 <h2 class="sec">Estimate Summary</h2>
 <table class="t keep">
   <thead><tr><th>Item</th><th class="num" style="width:22%">Amount</th></tr></thead>
@@ -40,6 +53,8 @@
 <h2 class="sec">Itemized Estimate</h2>
 {% include "pdf/_items.html" %}
 <table class="t keep" style="margin-top:0"><tr class="totalbar"><td>TOTAL</td><td class="num" style="width:22%">{{ doc.total_cents|money }}</td></tr></table>
+
+{% endif %}
 
 {% set alts = doc.alternate_rows %}
 {% if alts %}

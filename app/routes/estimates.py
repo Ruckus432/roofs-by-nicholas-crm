@@ -6,9 +6,10 @@ from flask_login import current_user, login_required
 
 from .. import db
 from ..models import Estimate, EstimateItem, Invoice, InvoiceItem, Job, default_due, next_number
+from ..files import UploadError
 from ..pdf import render_html
 from . import cents_to_input, form_bool, form_date, form_str, parse_float, parse_money
-from .docs import email_view, pdf_response, replace_items
+from .docs import email_view, pdf_response, read_pricing, replace_items, save_scope_file
 
 bp = Blueprint("estimates", __name__, url_prefix="/estimates")
 
@@ -38,7 +39,7 @@ def new():
     co = job.company
     est = Estimate(
         job=job, number=next_number(Estimate, "E"), title=job.title,
-        tax_rate=co.default_tax_rate or 0,
+        tax_rate=co.default_tax_rate or 0, pricing="lump", lump_sum_cents=0,
         project_summary=job.description,
         included=co.default_included, clarifications=co.default_clarifications,
         exclusions=co.default_exclusions, terms=co.default_terms,
@@ -78,7 +79,13 @@ def edit(eid):
         est.tax_rate = parse_float(request.form.get("tax_rate"), 0.0)
         est.discount_cents = parse_money(request.form.get("discount")) or 0
         est.show_acceptance = form_bool("show_acceptance")
-        replace_items(est, EstimateItem)
+        read_pricing(est, EstimateItem)
+        try:
+            save_scope_file(est)
+        except UploadError as e:
+            db.session.commit()
+            flash(f"Estimate saved, but the document wasn't attached: {e}", "error")
+            return redirect(url_for("estimates.edit", eid=est.id))
         db.session.commit()
         flash("Estimate saved.", "ok")
         if request.form.get("then") == "email":
@@ -129,6 +136,7 @@ def duplicate(eid):
     src = _get(eid)
     est = Estimate(job=src.job, number=next_number(Estimate, "E"), title=src.title, tax_rate=src.tax_rate,
                    discount_cents=src.discount_cents, show_acceptance=src.show_acceptance,
+                   pricing=src.pricing, lump_sum_cents=src.lump_sum_cents, scope_file_id=src.scope_file_id,
                    **{f: getattr(src, f) for f in TEXT_FIELDS if f != "title"})
     db.session.add(est)
     for it in src.items:
@@ -148,7 +156,9 @@ def to_invoice(eid):
     co = est.job.company
     inv = Invoice(job=est.job, estimate=est, number=next_number(Invoice, "INV"), title=est.title,
                   tax_rate=est.tax_rate, discount_cents=est.discount_cents, due_date=default_due(co),
-                  payment_instructions=co.payment_instructions)
+                  payment_instructions=co.payment_instructions, pricing=est.pricing,
+                  lump_sum_cents=est.lump_sum_cents,
+                  work_description=(f"Work as described in estimate {est.number}" if est.is_lump else None))
     db.session.add(inv)
     for it in est.items:
         inv.items.append(InvoiceItem(section=it.section, description=it.description, quantity=it.quantity,

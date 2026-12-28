@@ -2,12 +2,18 @@
 import json
 import re
 import time
+from datetime import date, timedelta
 
 import pytest
 
 from app import calsync, create_app, db
 from app.models import AppSetting, Appointment, User
 from test_app import make_job, post
+
+# appointment dates a little in the future, so "upcoming" always includes them
+D0 = date.today() + timedelta(days=30)
+D = {n: (D0 + timedelta(days=n)).isoformat() for n in range(5)}
+C = {n: (D0 + timedelta(days=n)).strftime("%Y%m%d") for n in range(5)}
 
 
 @pytest.fixture
@@ -78,7 +84,7 @@ def setup_google(app, client):
 
 
 def new_appt(client, **kw):
-    data = dict(kind="inspection", date="2026-12-16", start_time="10:00", duration="90", assigned_to_id="1",
+    data = dict(kind="inspection", date=D[0], start_time="10:00", duration="90", assigned_to_id="1",
                 location="4410 Neely Ave", job_id="1")
     data.update(kw)
     return post(client, "/calendar/new", data)
@@ -97,34 +103,34 @@ def test_google_connect_and_follow_changes(app, client, fake_google):
         a = Appointment.query.one()
         assert a.g_event_id == "ev1" and a.cal_user_id == 1 and not a.cal_error
     ev = events["ev1"]
-    assert ev["start"] == {"dateTime": "2026-12-16T10:00:00", "timeZone": "America/Chicago"}
-    assert ev["end"]["dateTime"] == "2026-12-16T11:30:00" and "Inspection" in ev["summary"] and ev["location"] == "4410 Neely Ave"
+    assert ev["start"] == {"dateTime": D[0] + "T10:00:00", "timeZone": "America/Chicago"}
+    assert ev["end"]["dateTime"] == D[0] + "T11:30:00" and "Inspection" in ev["summary"] and ev["location"] == "4410 Neely Ave"
     assert "/jobs/1" in ev["description"]
     # edit -> same event updated
-    post(client, "/calendar/1", dict(kind="inspection", date="2026-12-17", start_time="14:00", duration="60",
+    post(client, "/calendar/1", dict(kind="inspection", date=D[1], start_time="14:00", duration="60",
                                      assigned_to_id="1", location="4410 Neely Ave"))
-    assert list(events) == ["ev1"] and events["ev1"]["start"]["dateTime"] == "2026-12-17T14:00:00"
+    assert list(events) == ["ev1"] and events["ev1"]["start"]["dateTime"] == D[1] + "T14:00:00"
     # deleted on Google's side -> recreated
     events.clear()
-    post(client, "/calendar/1", dict(kind="inspection", date="2026-12-17", start_time="15:00", duration="60",
+    post(client, "/calendar/1", dict(kind="inspection", date=D[1], start_time="15:00", duration="60",
                                      assigned_to_id="1"))
     assert list(events) == ["ev2"]
     # unassign -> removed from Greg's calendar
-    post(client, "/calendar/1", dict(kind="inspection", date="2026-12-17", start_time="15:00", duration="60",
+    post(client, "/calendar/1", dict(kind="inspection", date=D[1], start_time="15:00", duration="60",
                                      assigned_to_id=""))
     assert events == {}
     with app.app_context():
         a = db.session.get(Appointment, 1)
         assert a.g_event_id is None and a.cal_user_id is None
     # reassign, then delete in CRM -> removed
-    post(client, "/calendar/1", dict(kind="inspection", date="2026-12-17", start_time="15:00", duration="60", assigned_to_id="1"))
+    post(client, "/calendar/1", dict(kind="inspection", date=D[1], start_time="15:00", duration="60", assigned_to_id="1"))
     assert len(events) == 1
     post(client, "/calendar/1", dict(action="delete"))
     assert events == {}
     # all-day
-    new_appt(client, all_day="1", kind="install", end_date="2026-12-19")
+    new_appt(client, all_day="1", kind="install", end_date=D[3])
     ev = list(events.values())[0]
-    assert ev["start"] == {"date": "2026-12-16"} and ev["end"] == {"date": "2026-12-19"}
+    assert ev["start"] == {"date": D[0]} and ev["end"] == {"date": D[3]}
 
 
 def test_google_bad_state_and_errors_dont_block_saving(app, client, fake_google, monkeypatch):
@@ -231,8 +237,8 @@ def test_outlook_device_flow(app, client, monkeypatch):
     assert j["state"] == "connected"
     new_appt(client)
     assert created["e1"]["subject"].startswith("Inspection") and created["e1"]["start"]["timeZone"] == "America/Chicago"
-    post(client, "/calendar/1", dict(kind="adjuster", date="2026-12-18", start_time="09:00", duration="60", assigned_to_id="1"))
-    assert created["e1"]["start"]["dateTime"].startswith("2026-12-18T09:00")
+    post(client, "/calendar/1", dict(kind="adjuster", date=D[2], start_time="09:00", duration="60", assigned_to_id="1"))
+    assert created["e1"]["start"]["dateTime"].startswith(D[2] + "T09:00")
     with app.app_context():
         assert Appointment.query.one().ms_event_id == "e1"
     assert "Outlook" in client.get("/account").get_data(as_text=True)
@@ -241,14 +247,14 @@ def test_outlook_device_flow(app, client, monkeypatch):
 def test_ics_feed(app, client):
     make_job(client)
     new_appt(client)
-    new_appt(client, assigned_to_id="", date="2026-12-18")
+    new_appt(client, assigned_to_id="", date=D[2])
     post(client, "/account/calendar/feed")
     with app.app_context():
         tok = db.session.get(User, 1).cal_feed_token
     r = client.get(f"/cal/{tok}.ics")
     body = r.get_data(as_text=True)
     assert r.mimetype == "text/calendar" and body.count("BEGIN:VEVENT") == 1
-    assert "DTSTART;TZID=America/Chicago:20261216T100000" in body and "\r\n" in body
+    assert f"DTSTART;TZID=America/Chicago:{C[0]}T100000" in body and "\r\n" in body
     assert all(len(line.encode()) <= 75 for line in body.split("\r\n"))
     assert client.get(f"/cal/{tok}.ics?all=1").get_data(as_text=True).count("BEGIN:VEVENT") == 2
     assert client.get("/cal/nope-nope-nope-nope-nope.ics").status_code == 404

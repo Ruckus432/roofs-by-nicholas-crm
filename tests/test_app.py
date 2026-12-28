@@ -53,7 +53,7 @@ def make_job(client, insurance=False):
     assert r.status_code == 302, r.get_data(as_text=True)
 
 
-ITEMS = dict(item_section=["Tear-off", "Materials", "Materials"],
+ITEMS = dict(pricing="itemized", item_section=["Tear-off", "Materials", "Materials"],
              item_desc=["Tear off", "Shingles", ""],
              item_qty=["30", "32", ""], item_unit=["SQ", "SQ", ""], item_price=["50", "100.50", ""])
 

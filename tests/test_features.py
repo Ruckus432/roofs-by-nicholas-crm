@@ -252,7 +252,7 @@ def test_esign_in_person_and_link(app, client):
     assert client.get("/estimates/1/pdf").data[:4] == b"%PDF"
     assert "Signed by Jane Doe" in client.get("/estimates/1").get_data(as_text=True)
     # editing a signed estimate voids the signature
-    post(client, "/estimates/1/edit", dict(title="Roof v2", tax_rate="0", item_desc=["Tear off"], item_qty=["1"],
+    post(client, "/estimates/1/edit", dict(title="Roof v2", tax_rate="0", pricing="itemized", item_desc=["Tear off"], item_qty=["1"],
                                            item_price=["100"], item_section=[""], item_unit=[""]))
     with app.app_context():
         assert not db.session.get(Estimate, 1).is_signed

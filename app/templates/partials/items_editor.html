@@ -33,6 +33,7 @@
     <button type="button" class="btn sm" data-add-row>+ Add line</button>
     <button type="button" class="btn sm" data-add-section>+ New section</button>
   </div>
+  {% if not shared_totals %}
   <div class="totals">
     <div class="r"><span>Subtotal</span><b id="t-sub"></b></div>
     <div class="r"><span>Tax rate (%)</span><input type="text" name="tax_rate" value="{{ doc.tax_rate|qty if doc.tax_rate else '0' }}" inputmode="decimal"></div>
@@ -40,4 +41,5 @@
     <div class="r"><span>Discount ($)</span><input type="text" name="discount" value="{{ cents_to_input(doc.discount_cents) if doc.discount_cents else '' }}" inputmode="decimal" placeholder="0.00"></div>
     <div class="r big"><span>Total</span><span id="t-total"></span></div>
   </div>
+  {% endif %}
 </div>
